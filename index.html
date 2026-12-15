@@ -162,7 +162,14 @@ textarea{resize:vertical;min-height:84px}
 @media(max-width:560px){.filters{grid-template-columns:1fr}}
 .empty{text-align:center;padding:26px 14px}
 .empty .big{font-size:58px;line-height:1.15}
-.person{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1.5px dashed var(--line);border-radius:18px;padding:13px}
+.person{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1.5px solid var(--line);border-radius:18px;padding:13px;margin-bottom:10px;flex-wrap:wrap}
+.person .acts{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.chat-switch{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.chat-switch select{flex:1;min-width:0;padding:9px 12px;border-radius:999px}
+.dot-online.off{background:#e03131;box-shadow:0 0 0 3px rgba(224,49,49,.22)}
+.dot-online.wait{background:var(--yellow);box-shadow:0 0 0 3px rgba(255,198,26,.3)}
+.server-note{border-radius:14px;padding:11px 14px;font-weight:800;margin-top:12px;background:color-mix(in srgb,var(--green) 14%,var(--panel));border:1px solid var(--green)}
+.server-note.bad{background:color-mix(in srgb,var(--red) 10%,var(--panel));border-color:var(--red)}
 .person .avatar{width:54px;height:54px;font-size:27px}
 .person .info{flex:1;min-width:0}
 /* ---------- AJEDREZ ---------- */
@@ -228,7 +235,7 @@ textarea{resize:vertical;min-height:84px}
       <span class="avatar" id="chipAvatar">🙂</span>
       <span class="who"><b id="chipName">Tu nombre</b><small id="chipZone">Paraguay · tocá para completar tu perfil</small></span>
     </button>
-    <span class="dot-online" title="En este dispositivo"></span>
+    <span class="dot-online wait" id="connDot" title="Conectando al servidor"></span>
     <button class="icon-btn" id="btnShare" aria-label="Compartir la app" title="Compartir la app">📤</button>
     <button class="icon-btn" id="btnInstall" aria-label="Instalar la app" title="Instalar la app">⬇️</button>
   </header>
@@ -245,12 +252,18 @@ textarea{resize:vertical;min-height:84px}
     <!-- ============ CHAT ============ -->
     <section class="view active" id="view-chat">
       <div class="chat-head">
-        <span class="avatar">🤖</span>
+        <span class="avatar" id="chatAvatar">🤖</span>
         <div style="flex:1;min-width:0">
-          <b>Chat de prueba</b>
-          <div class="muted" style="font-size:13px">Probá stickers, efectos, emoticones y notas de voz en este dispositivo</div>
+          <b id="chatTitle">Chat de prueba</b>
+          <div class="muted" id="chatSub" style="font-size:13px">Probá stickers, efectos, emoticones y notas de voz</div>
         </div>
-        <span class="badge">Prueba local</span>
+        <span class="badge" id="connBadge">⏳ Conectando…</span>
+      </div>
+      <div class="chat-switch">
+        <label for="chatSelect" style="font-weight:900;flex:none">💬 Conversación:</label>
+        <select id="chatSelect" aria-label="Elegir conversación">
+          <option value="">🤖 Prueba local (asistente)</option>
+        </select>
       </div>
 
       <div class="messages" id="messages" aria-live="polite"></div>
@@ -312,8 +325,8 @@ textarea{resize:vertical;min-height:84px}
       <div class="scroll"><div class="wrap">
         <div class="card">
           <h2>🌎 Gente en línea</h2>
-          <p class="muted">Acá vas a ver quién está en línea según su país y su zona de Paraguay. Esta parte se activa cuando se conecte el servidor: por eso todavía no aparece ninguna persona.</p>
-          <span class="badge" style="margin-top:10px">⏳ Próximamente, al conectar el servidor</span>
+          <p class="muted">Personas conectadas ahora mismo, según su país y su zona de Paraguay. Para conversar con alguien, enviale una solicitud con el motivo.</p>
+          <div class="server-note" id="serverStatus">⏳ Conectando al servidor…</div>
           <div class="filters" style="margin-top:14px">
             <div>
               <label class="field" for="filterCountry">País</label>
@@ -324,39 +337,20 @@ textarea{resize:vertical;min-height:84px}
               <select id="filterZone"></select>
             </div>
           </div>
-          <div class="empty">
-            <div class="big">👀</div>
-            <h3>Todavía no hay nadie para mostrar</h3>
-            <p class="muted">Cuando el servidor esté conectado y la gente se sume, acá vas a ver a las personas en línea de cada país y de cada zona del Paraguay.</p>
-          </div>
+          <p style="font-weight:900;margin:14px 0 10px" id="onlineCount">Buscando personas en línea…</p>
+          <div id="peopleList"></div>
         </div>
 
         <div class="card">
           <h3>💌 Solicitud de charla</h3>
-          <p class="muted">Para conversar con alguien que no conocés, primero le enviás una solicitud explicando el motivo. La otra persona acepta o rechaza. Probá cómo se verá:</p>
-          <div class="row" style="margin-top:12px">
-            <button class="btn" id="btnTryRequest">Probar la solicitud</button>
-          </div>
+          <p class="muted">Para conversar con alguien que no conocés, tocá <b>“Solicitar charla”</b> en su tarjeta y escribí el motivo. La otra persona acepta o rechaza; si acepta, se abre el chat entre los dos.</p>
+          <h3 style="margin-top:16px">📨 Mis solicitudes enviadas</h3>
+          <div id="requestsOut" style="margin-top:10px"><p class="muted">Todavía no enviaste ninguna solicitud.</p></div>
         </div>
 
         <div class="card">
-          <h3>📥 Solicitudes recibidas</h3>
-          <p class="muted" style="margin-bottom:12px">Así se verá cuando alguien te pida conversar. Esto es solo un ejemplo para que pruebes los botones:</p>
-          <div class="person" id="examplePerson">
-            <span class="avatar">🧑</span>
-            <div class="info">
-              <b>Persona de ejemplo</b> <span class="badge">Ejemplo</span>
-              <div class="muted" style="font-size:14px">🇵🇾 Paraguay · Central</div>
-              <div style="font-weight:700;margin-top:4px">Motivo: “Quiero practicar ajedrez y conocer gente de mi zona.”</div>
-            </div>
-          </div>
-          <div class="row" style="margin-top:12px" id="exampleActions">
-            <button class="btn small green" data-ex="aceptar">✅ Aceptar</button>
-            <button class="btn small ghost" data-ex="rechazar">❌ Rechazar</button>
-            <button class="btn small red" data-ex="bloquear">🚫 Bloquear</button>
-            <button class="btn small ghost" data-ex="reportar">⚠️ Reportar</button>
-          </div>
-          <p class="muted" id="exampleResult" style="margin-top:10px"></p>
+          <h3>📥 Solicitudes recibidas <span class="badge" id="reqBadge" hidden></span></h3>
+          <div id="requestsIn" style="margin-top:10px"><p class="muted">Nadie te pidió conversar todavía. Cuando alguien te envíe una solicitud, aparece acá con su motivo.</p></div>
         </div>
 
         <div class="card">
@@ -402,12 +396,16 @@ textarea{resize:vertical;min-height:84px}
             </div>
             <div class="card">
               <h3>⚔️ Desafíos contra personas</h3>
-              <p class="muted">Cuando se conecte el servidor, acá vas a poder desafiar a quien esté en línea y aceptar desafíos de otros jugadores.</p>
-              <span class="badge" style="margin-top:10px">⏳ Próximamente, al conectar el servidor</span>
-              <div class="empty" style="padding:16px 8px 4px">
-                <div class="big">♟️</div>
-                <p class="muted">Todavía no hay desafíos. Mientras tanto, practicá contra la computadora.</p>
+              <p class="muted">Creá un desafío y esperá que alguien lo acepte, o aceptá el desafío de otra persona. Juegan por turnos, en vivo.</p>
+              <p style="font-weight:900;margin-top:10px" id="onlineChessStatus">⏳ Conectando al servidor…</p>
+              <div class="row" style="margin-top:12px">
+                <button class="btn green" id="btnCreateChallenge">⚔️ Crear desafío (juego con blancas)</button>
+                <button class="btn ghost" id="btnExitOnline" hidden>🤖 Volver a jugar contra la computadora</button>
               </div>
+              <h3 style="margin-top:18px">♟️ Desafíos abiertos</h3>
+              <div id="challengesList" style="margin-top:10px"><p class="muted">Buscando desafíos…</p></div>
+              <h3 style="margin-top:18px">🎮 Mis partidas online</h3>
+              <div id="myGamesList" style="margin-top:10px"><p class="muted">Todavía no tenés partidas online.</p></div>
             </div>
           </div>
         </div>
@@ -440,14 +438,14 @@ textarea{resize:vertical;min-height:84px}
           <div class="switch-row">
             <div class="info">
               <b>Mostrarme en línea</b>
-              <div class="muted" style="font-size:14px">Se activa cuando se conecte el servidor.</div>
+              <div class="muted" style="font-size:14px">Si está activado, las demás personas te ven en la lista de gente en línea.</div>
             </div>
             <label class="switch"><input type="checkbox" id="pfOnline" checked aria-label="Mostrarme en línea"><i></i></label>
           </div>
           <div class="row" style="margin-top:18px">
             <button class="btn green" id="btnSaveProfile">💾 Guardar mi perfil</button>
           </div>
-          <p class="muted" style="margin-top:10px;font-size:14px">Tu perfil queda en este dispositivo mientras usás la app.</p>
+          <p class="muted" style="margin-top:10px;font-size:14px">Al guardar, tu nombre, país, zona y foto se comparten en el servidor para que la gente te vea en línea. Poné tu nombre para que te reconozcan.</p>
         </div>
         <div class="card">
           <h3>📲 Llevar la app con vos</h3>
@@ -484,7 +482,7 @@ textarea{resize:vertical;min-height:84px}
         <div id="adminPanel" hidden>
           <div class="card">
             <h2>👑 Hola, dueño</h2>
-            <p class="muted">Este panel es solo tuyo. Cuando se conecte el servidor, desde acá vas a agregar administradores, revisar reportes y bloquear a quien se pase.</p>
+            <p class="muted">Este panel es solo tuyo, con tu clave. Los administradores se agregan únicamente desde acá, cuando exista tu cuenta de dueño en el servidor; nadie más puede agregarlos.</p>
             <div class="row" style="margin-top:14px"><button class="btn ghost small" id="btnLock">🔒 Cerrar el panel</button></div>
           </div>
           <div class="card">
@@ -499,13 +497,13 @@ textarea{resize:vertical;min-height:84px}
             <input type="text" id="newAdmin" placeholder="Nombre o correo de la persona" disabled>
             <div class="row" style="margin-top:12px">
               <button class="btn" disabled>➕ Agregar administrador</button>
-              <span class="badge">⏳ Se activa con el servidor</span>
+              <span class="badge">🔐 Solo el dueño, con su cuenta</span>
             </div>
-            <p class="muted" style="margin-top:10px;font-size:14px">Sin servidor todavía no hay cuentas de otras personas, por eso este botón se habilita recién cuando la app esté en línea. Nadie más va a poder agregar administradores: solo vos, con tu clave.</p>
+            <p class="muted" style="margin-top:10px;font-size:14px">Todavía no hay una cuenta de dueño en el servidor (la gente entra de forma anónima), así que por ahora no se pueden nombrar administradores de verdad. Cuando se cree tu cuenta de dueño, este botón se habilita solo para vos: nadie más va a poder agregar administradores.</p>
           </div>
           <div class="card">
             <h3>⚠️ Reportes</h3>
-            <p class="muted">Cuando la app esté en línea, acá vas a ver los reportes de la gente para revisar y bloquear a quien se pase.</p>
+            <p class="muted">Los reportes de la gente quedan guardados en el servidor. Para verlos y bloquear cuentas hace falta tu cuenta de dueño; mientras tanto, cada persona puede bloquear y reportar desde la lista de gente en línea.</p>
           </div>
         </div>
       </div></div>
@@ -528,6 +526,9 @@ textarea{resize:vertical;min-height:84px}
 </div>
 <div id="toast" role="status"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -567,18 +568,41 @@ function refreshProfileUI(){
   $("profileTitle").textContent=profile.name||"Tu perfil";
   $("adminName").textContent=(profile.name||"Vos")+" (dueño)";
 }
+function imageToDataURL(file,maxDim,quality,cb){
+  const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{
+    const scale=Math.min(1,maxDim/Math.max(img.width,img.height));
+    const cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    cb(cv.toDataURL("image/jpeg",quality));
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast("📷 No se pudo leer esa foto. Probá con otra.");};
+  img.src=url;
+}
 $("btnPhoto").addEventListener("click",()=>$("photoFile").click());
 $("photoFile").addEventListener("change",e=>{
   const f=e.target.files[0];if(!f)return;
-  profile.photo=URL.createObjectURL(f);refreshProfileUI();toast("📷 ¡Foto puesta! Guardá tu perfil para confirmar.");
+  imageToDataURL(f,256,0.82,dataUrl=>{
+    profile.photo=dataUrl;refreshProfileUI();
+    toast("📷 ¡Foto puesta! Tocá “Guardar mi perfil” para compartirla.");
+    if(window.CPOnline&&CPOnline.ready)CPOnline.saveProfile(false);
+  });
+  e.target.value="";
 });
 $("btnSaveProfile").addEventListener("click",()=>{
   profile.name=$("pfName").value.trim();
   profile.country=$("pfCountry").value;profile.zone=$("pfZone").value;
   profile.city=$("pfCity").value.trim();profile.status=$("pfStatus").value.trim();
   refreshProfileUI();
-  toast(profile.name?("✅ ¡Listo, "+profile.name+"! Tu perfil quedó guardado en este dispositivo."):"✅ Perfil guardado. Poné tu nombre cuando quieras.");
-  if(profile.name)botSay("¡Hola, "+profile.name+"! 👋 Ya te reconozco. Probá mandarme un sticker o una nota de voz.");
+  if(window.CPOnline&&CPOnline.ready){
+    CPOnline.saveProfile(true);
+    toast(profile.name?("✅ ¡Listo, "+profile.name+"! Ya aparecés en línea para todos."):"✅ Perfil guardado. Poné tu nombre para que te reconozcan.");
+  }else{
+    toast(profile.name?("✅ ¡Listo, "+profile.name+"! Perfil guardado en modo local (sin conexión)."):"✅ Perfil guardado en modo local. Poné tu nombre cuando quieras.");
+  }
+  if(profile.name&&!(window.CPOnline&&CPOnline.activeChatId))botSay("¡Hola, "+profile.name+"! 👋 Ya te reconozco. Mirá la pestaña 🌎 Gente para ver quién está en línea.");
 });
 refreshProfileUI();
 
@@ -586,25 +610,26 @@ refreshProfileUI();
 const messagesEl=$("messages");
 function nowTime(){const d=new Date();return d.getHours().toString().padStart(2,"0")+":"+d.getMinutes().toString().padStart(2,"0");}
 function scrollChat(){requestAnimationFrame(()=>{messagesEl.scrollTop=messagesEl.scrollHeight;});}
-function addRow(who){
+function addRow(who,avatarHtml){
   const row=document.createElement("div");row.className="msg-row "+who;
-  if(who==="them"){const av=document.createElement("span");av.className="msg-av";av.textContent="🤖";row.appendChild(av);}
+  if(who==="them"){const av=document.createElement("span");av.className="msg-av";av.innerHTML=avatarHtml||"🤖";row.appendChild(av);}
   const bub=document.createElement("div");bub.className="bubble";row.appendChild(bub);
   if(who==="me"){const av=document.createElement("span");av.className="msg-av";av.innerHTML=avatarHTML();row.appendChild(av);}
   messagesEl.appendChild(row);scrollChat();return bub;
 }
-function addText(who,text){
-  const bub=addRow(who);
+function fmtTime(ts){const d=ts?new Date(ts):new Date();return d.getHours().toString().padStart(2,"0")+":"+d.getMinutes().toString().padStart(2,"0");}
+function addText(who,text,ts,avatarHtml){
+  const bub=addRow(who,avatarHtml);
   const span=document.createElement("span");span.textContent=text;bub.appendChild(span);
-  const t=document.createElement("span");t.className="time";t.textContent=nowTime()+(who==="me"?" ✓✓":"");bub.appendChild(t);
+  const t=document.createElement("span");t.className="time";t.textContent=fmtTime(ts)+(who==="me"?" ✓✓":"");bub.appendChild(t);
   scrollChat();
 }
-function botSay(text){setTimeout(()=>addText("them",text),650);}
+function botSay(text){setTimeout(()=>{if(!(window.CPOnline&&CPOnline.activeChatId))addText("them",text);},650);}
 function botReply(text){
   const s=text.toLowerCase();
   let r;
   if(/\bhola|buenas|hey\b/.test(s))r="¡Hola! 👋 Qué bueno verte por Conecta Py. Tocá ✨ para ver los efectos o 🏷️ para mandar un sticker.";
-  else if(/ajedrez/.test(s))r="♞ ¡Me encanta el ajedrez! Entrá a la pestaña Ajedrez y jugá contra la computadora. Cuando haya servidor, también vas a desafiar personas.";
+  else if(/ajedrez/.test(s))r="♞ ¡Me encanta el ajedrez! Entrá a la pestaña Ajedrez: jugás contra la computadora o creás un desafío para otra persona.";
   else if(/gracias/.test(s))r="¡De nada! 😊 Para eso estoy.";
   else if(/tereré|terere|mate/.test(s))r="🧉 ¡Un tereré bien frío, como debe ser en Paraguay!";
   else if(/paraguay/.test(s))r="🇵🇾 ¡Paraguay, corazón de América del Sur!";
@@ -625,7 +650,9 @@ input.addEventListener("input",syncComposer);
 input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendText();}});
 function sendText(){
   const text=input.value.trim();if(!text)return;
-  addText("me",text);input.value="";syncComposer();botReply(text);
+  input.value="";syncComposer();
+  if(window.CPOnline&&CPOnline.activeChatId){CPOnline.sendMessage({type:"text",text:text});return;}
+  addText("me",text);botReply(text);
 }
 $("sendBtn").addEventListener("click",sendText);
 
@@ -721,21 +748,31 @@ function renderStickers(){
     sendSticker(null,"Mi sticker","#e7f5ff",customStickers[+b.dataset.custom]);
   }));
 }
-function sendSticker(emoji,label,bg,imgSrc){
-  const bub=addRow("me");bub.classList.add("sticker-b");
+function renderStickerMsg(who,emoji,label,bg,imgSrc,ts,avatarHtml){
+  const bub=addRow(who,avatarHtml);bub.classList.add("sticker-b");
   const box=document.createElement("div");box.className="sticker-msg";box.style.background=bg;
   if(imgSrc){const img=document.createElement("img");img.src=imgSrc;img.alt="Sticker";box.appendChild(img);}
   else{const se=document.createElement("span");se.className="se";se.textContent=emoji;box.appendChild(se);}
   const sl=document.createElement("span");sl.className="sl";sl.textContent=label;box.appendChild(sl);
-  bub.appendChild(box);setPanel(false);scrollChat();
+  bub.appendChild(box);scrollChat();
+}
+function sendSticker(emoji,label,bg,imgSrc){
+  setPanel(false);
+  if(window.CPOnline&&CPOnline.activeChatId){
+    CPOnline.sendMessage({type:"sticker",emoji:emoji||"",label:label,bg:bg,img:(imgSrc&&imgSrc.indexOf("data:")===0)?imgSrc:""});
+    return;
+  }
+  renderStickerMsg("me",emoji,label,bg,imgSrc);
   if(emoji==="👽")fxAlien();
   if(Math.random()<0.45)botSay(["¡Qué buen sticker! 😄","Jaja, me encantó ese sticker 🏷️","¡Ese sticker está genial! 🎉"][Math.floor(Math.random()*3)]);
 }
 $("btnAddSticker").addEventListener("click",()=>$("stickerFile").click());
 $("stickerFile").addEventListener("change",e=>{
   const f=e.target.files[0];if(!f)return;
-  customStickers.unshift(URL.createObjectURL(f));renderStickers();
-  toast("🏷️ ¡Sticker agregado! Tocálo para enviarlo.");
+  imageToDataURL(f,512,0.85,dataUrl=>{
+    customStickers.unshift(dataUrl);renderStickers();
+    toast("🏷️ ¡Sticker agregado! Tocálo para enviarlo.");
+  });
   e.target.value="";
 });
 renderStickers();
@@ -835,7 +872,10 @@ const EFFECTS=[
  ["👏","Aplausos",()=>spawnParticles(["👏","🙌","🎉"],36,"rise")]
 ];
 $("fxGrid").innerHTML=EFFECTS.map((e,i)=>'<button class="fx-pick" data-fx="'+i+'"><span class="fe">'+e[0]+'</span>'+e[1]+"</button>").join("");
-$$("#fxGrid [data-fx]").forEach(b=>b.addEventListener("click",()=>EFFECTS[+b.dataset.fx][2]()));
+$$("#fxGrid [data-fx]").forEach(b=>b.addEventListener("click",()=>{
+  const i=+b.dataset.fx;EFFECTS[i][2]();
+  if(window.CPOnline&&CPOnline.activeChatId)CPOnline.sendMessage({type:"fx",fx:i,label:EFFECTS[i][1],emoji:EFFECTS[i][0]});
+}));
 
 /* ================= Nota de voz estilo WhatsApp ================= */
 const micBtn=$("micBtn");
@@ -891,16 +931,24 @@ function finishRecording(){
   if(wasCancelled){toast("🗑️ Audio cancelado.");return;}
   if(!recChunks.length||dur<0.4){toast("🎤 Audio muy cortito. Mantené presionado un poco más.");return;}
   const blob=new Blob(recChunks,{type:recChunks[0].type||"audio/webm"});
-  addAudioMessage(URL.createObjectURL(blob),dur);
+  if(window.CPOnline&&CPOnline.activeChatId){
+    if(blob.size>650000){toast("🎤 La nota de voz es muy larga para enviarla (máximo unos 650 KB). Grabá una más corta.");return;}
+    const reader=new FileReader();
+    reader.onload=()=>CPOnline.sendMessage({type:"audio",audio:reader.result,dur:Math.round(dur*10)/10});
+    reader.onerror=()=>toast("🎤 No se pudo preparar el audio para enviar.");
+    reader.readAsDataURL(blob);
+    return;
+  }
+  addAudioMessage(URL.createObjectURL(blob),dur,"me");
   botSay("¡Audio recibido! 🎧 Se escucha perfecto.");
 }
-function addAudioMessage(src,dur){
-  const bub=addRow("me");
+function addAudioMessage(src,dur,who,ts,avatarHtml){
+  const bub=addRow(who||"me",avatarHtml);
   const wrap=document.createElement("div");wrap.className="audio-msg";
   const bars=Array.from({length:22},()=>'<i style="height:'+(7+Math.random()*19)+'px"></i>').join("");
   wrap.innerHTML='<button class="audio-play" aria-label="Reproducir audio">▶</button><div class="audio-track"><div class="audio-bars">'+bars+'</div><span class="audio-dur">🎤 '+fmtDur(dur)+'</span></div>';
   bub.appendChild(wrap);
-  const t=document.createElement("span");t.className="time";t.textContent=nowTime()+" ✓✓";bub.appendChild(t);
+  const t=document.createElement("span");t.className="time";t.textContent=fmtTime(ts)+((who||"me")==="me"?" ✓✓":"");bub.appendChild(t);
   const audio=new Audio(src);audio.preload="metadata";
   const btn=wrap.querySelector(".audio-play"),barEls=wrap.querySelectorAll(".audio-bars i"),durEl=wrap.querySelector(".audio-dur");
   btn.addEventListener("click",()=>{
@@ -946,49 +994,21 @@ micBtn.addEventListener("pointercancel",()=>{if(recorder&&recorder.state==="reco
 $("recSend").addEventListener("click",()=>stopRecording(false));
 $("recCancel").addEventListener("click",()=>stopRecording(true));
 
-/* ================= Gente: solicitud / ejemplo / bloqueo ================= */
-$("btnTryRequest").addEventListener("click",()=>{
-  openModal(
-    '<h2>💌 Solicitud de charla</h2>'+
-    '<p class="muted">Así vas a pedir conversar con una persona que no conocés. Ella acepta o rechaza tu solicitud.</p>'+
-    '<label class="field" for="reqTo">Para</label>'+
-    '<input type="text" id="reqTo" value="Persona de ejemplo 🇵🇾 Central" readonly>'+
-    '<label class="field" for="reqReason">Motivo: escriba el motivo de por qué quiere conversar</label>'+
-    '<textarea id="reqReason" maxlength="240" placeholder="Ej.: Hola, soy de tu zona y quiero practicar ajedrez."></textarea>'+
-    '<p class="muted" style="font-size:13px;margin-top:6px"><span id="reqCount">0</span>/240 · Sé respetuoso: si te pasás, te pueden bloquear y reportar.</p>'+
-    '<div class="row" style="margin-top:16px"><button class="btn green" id="reqSend">📨 Enviar solicitud</button>'+
-    '<button class="btn ghost" id="reqClose">Cerrar</button></div>'+
-    '<p style="margin-top:12px"><span class="badge">⏳ Se activa al conectar el servidor</span></p>'
-  );
-  $("reqReason").addEventListener("input",e=>$("reqCount").textContent=e.target.value.length);
-  $("reqClose").addEventListener("click",closeModal);
-  $("reqSend").addEventListener("click",()=>{
-    if(!$("reqReason").value.trim()){toast("✍️ Escribí el motivo de por qué querés conversar.");$("reqReason").focus();return;}
-    closeModal();
-    toast("⏳ Tu solicitud quedó lista. Se va a poder enviar cuando se conecte el servidor.");
-  });
-});
-const blocked=[];
+/* ================= Gente: bloqueados (lo maneja el servidor) ================= */
+let blocked=[];
+function escHtml(x){return String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderBlocked(){
   $("blockedList").innerHTML=blocked.length
-    ?blocked.map((n,i)=>'<div class="person" style="margin-bottom:8px"><span class="avatar">🚫</span><div class="info"><b>'+n+'</b><div class="muted" style="font-size:14px">No te puede escribir</div></div><button class="btn small ghost" data-unblock="'+i+'">Desbloquear</button></div>').join("")
+    ?blocked.map((b,i)=>'<div class="person"><span class="avatar">🚫</span><div class="info"><b>'+escHtml(b.name||"Persona bloqueada")+'</b><div class="muted" style="font-size:14px">No te puede escribir ni te ve en línea</div></div><button class="btn small ghost" data-unblock="'+i+'">Desbloquear</button></div>').join("")
     :'<p class="muted">No bloqueaste a nadie. Si alguien se pasa, lo bloqueás y no te puede escribir más.</p>';
-  $$("#blockedList [data-unblock]").forEach(b=>b.addEventListener("click",()=>{
-    const n=blocked.splice(+b.dataset.unblock,1)[0];renderBlocked();toast("✅ Desbloqueaste a "+n+".");
+  $$("#blockedList [data-unblock]").forEach(btn=>btn.addEventListener("click",()=>{
+    const b=blocked[+btn.dataset.unblock];
+    if(window.CPOnline&&CPOnline.ready&&b&&b.id)CPOnline.unblock(b.id,b.name);
   }));
 }
-$$("#exampleActions button").forEach(b=>b.addEventListener("click",()=>{
-  const a=b.dataset.ex,res=$("exampleResult");
-  if(a==="aceptar"){res.textContent="✅ Aceptaste la solicitud (ejemplo). Cuando haya servidor, se abre el chat con esa persona.";toast("✅ Solicitud aceptada (ejemplo).");}
-  if(a==="rechazar"){res.textContent="❌ Rechazaste la solicitud (ejemplo). Esa persona no te va a poder escribir.";toast("❌ Solicitud rechazada (ejemplo).");}
-  if(a==="bloquear"){
-    if(!blocked.includes("Persona de ejemplo"))blocked.push("Persona de ejemplo");
-    renderBlocked();res.textContent="🚫 Bloqueaste a la persona de ejemplo. Mirá la lista de bloqueados acá abajo.";toast("🚫 Persona bloqueada (ejemplo).");
-  }
-  if(a==="reportar"){res.textContent="⚠️ Reporte enviado (ejemplo). El dueño revisa los reportes desde su panel.";toast("⚠️ Reporte enviado (ejemplo).");}
-}));
+renderBlocked();
 ["filterCountry","filterZone"].forEach(id=>$(id).addEventListener("change",()=>{
-  toast("⏳ El filtro queda listo. Las personas aparecen cuando se conecte el servidor.");
+  if(window.CPOnline)CPOnline.renderPeople();
 }));
 
 /* ================= Compartir / instalar ================= */
@@ -1051,7 +1071,7 @@ $("btnLock").addEventListener("click",()=>{
 /* ================= Bienvenida ================= */
 addText("them","¡Hola! 👋 Soy el asistente de prueba de Conecta Py 🇵🇾");
 addText("them","Acá podés probar todo: emoticones 😊, stickers 🏷️ (también desde tus fotos), efectos ✨ como el marcianito que saluda 👽 o la pantalla que se rompe 💥, y notas de voz 🎤 como en WhatsApp.");
-addText("them","Y en la pestaña ♞ Ajedrez ya podés jugar contra la computadora. La gente en línea llega cuando se conecte el servidor.");
+addText("them","En la pestaña 🌎 Gente ves quién está en línea ahora y le podés enviar una solicitud de charla con el motivo. Y en ♞ Ajedrez jugás contra la computadora o desafiás a otra persona.");
 syncComposer();
 </script>
 <script>
@@ -1263,8 +1283,10 @@ function renderStatus(){
   const el=$("chessStatus");
   if(gameOver){el.textContent=gameOver;return;}
   const check=inCheck(game,game.turn);
+  const online=window.CPOnline&&CPOnline.chessGameId;
+  if(online&&CPOnline.chessData&&CPOnline.chessData.status==="open"){el.textContent="⏳ Esperando que alguien acepte tu desafío…";return;}
   if(game.turn===playerColor)el.textContent=check?"⚠️ ¡Jaque! Defendé tu rey":"♟️ Tu turno"+(playerColor==="w"?" (blancas)":" (negras)");
-  else el.textContent="🤖 La computadora está pensando…";
+  else el.textContent=online?"⏳ Turno de tu rival…":"🤖 La computadora está pensando…";
 }
 function renderMoveList(){
   if(!moveLog.length){$("moveList").textContent="Todavía no se movió ninguna pieza. Tocá una pieza tuya y después la casilla de destino.";return;}
@@ -1278,7 +1300,7 @@ function endCheck(){
   if(moves.length===0){
     if(inCheck(game,game.turn)){
       const winner=game.turn==="w"?"b":"w";
-      gameOver=winner===playerColor?"🏆 ¡Jaque mate! ¡Ganaste! 🎉":"🤖 Jaque mate. Ganó la computadora. ¡A la revancha!";
+      gameOver=winner===playerColor?"🏆 ¡Jaque mate! ¡Ganaste! 🎉":((window.CPOnline&&CPOnline.chessGameId)?"♟️ Jaque mate. Ganó tu rival. ¡A la revancha!":"🤖 Jaque mate. Ganó la computadora. ¡A la revancha!");
       if(winner===playerColor){spawnParticles(["🎉","🏆","⭐","🎊"],60,"fall");fxFireworks();}
     }else gameOver="🤝 Tablas por rey ahogado.";
     return true;
@@ -1289,16 +1311,24 @@ function endCheck(){
   return false;
 }
 function doMove(m){
+  const onlineChess=window.CPOnline&&CPOnline.chessGameId&&!CPOnline.applyingRemote;
+  if(onlineChess){
+    if(!CPOnline.chessData||CPOnline.chessData.status!=="playing"){toast("⏳ Esperá que acepten tu desafío para mover.");return;}
+    if(game.turn!==playerColor){toast("⏳ Es el turno de tu rival.");return;}
+  }
   history.push({state:game,log:moveLog.slice(),last:lastMove});
-  moveLog.push(notation(game,m));
+  const nota=notation(game,m);
+  moveLog.push(nota);
+  if(onlineChess)CPOnline.sendChessMove(m,nota);
   game=applyMove(game,m);
   lastMove=m;selected=-1;hintSquares=[];
   legalCache=legalMoves(game);
   const ended=endCheck();
   renderBoard();
-  if(!ended&&game.turn!==playerColor)setTimeout(cpuMove,420);
+  if(!ended&&game.turn!==playerColor&&!(window.CPOnline&&CPOnline.chessGameId))setTimeout(cpuMove,420);
 }
 function cpuMove(){
+  if(window.CPOnline&&CPOnline.chessGameId)return;
   if(gameOver||game.turn===playerColor)return;
   const m=bestMove(game,level);
   if(m)doMove(m);
@@ -1332,8 +1362,9 @@ function newGame(){
   renderBoard();
   if(playerColor==="b")setTimeout(cpuMove,500);
 }
-$("btnNewGame").addEventListener("click",()=>{newGame();toast("♞ ¡Partida nueva! Que gane el mejor.");});
+$("btnNewGame").addEventListener("click",()=>{if(window.CPOnline&&CPOnline.chessGameId)CPOnline.exitChess(false);newGame();toast("♞ ¡Partida nueva contra la computadora! Que gane el mejor.");});
 $("btnUndo").addEventListener("click",()=>{
+  if(window.CPOnline&&CPOnline.chessGameId){toast("↩️ En partidas online no se puede deshacer.");return;}
   if(!history.length){toast("↩️ No hay movimientos para deshacer.");return;}
   let snap=history.pop();
   if(history.length&&snap.state.turn!==playerColor)snap=history.pop();
@@ -1347,7 +1378,10 @@ $("btnHint").addEventListener("click",()=>{
 });
 $("btnResign").addEventListener("click",()=>{
   if(gameOver)return;
-  gameOver="🏳️ Te rendiste. Ganó la computadora. ¡A la revancha!";
+  if(window.CPOnline&&CPOnline.chessGameId){
+    CPOnline.resignChess();
+    gameOver="🏳️ Te rendiste. Ganó tu rival. ¡A la revancha!";
+  }else gameOver="🏳️ Te rendiste. Ganó la computadora. ¡A la revancha!";
   renderBoard();
 });
 $$("#levelSeg button").forEach(b=>b.addEventListener("click",()=>{
@@ -1356,6 +1390,7 @@ $$("#levelSeg button").forEach(b=>b.addEventListener("click",()=>{
   toast("♞ Nivel: "+b.textContent.trim());
 }));
 $$("#colorSeg button").forEach(b=>b.addEventListener("click",()=>{
+  if(window.CPOnline&&CPOnline.chessGameId)CPOnline.exitChess(false);
   playerColor=b.dataset.color;
   $$("#colorSeg button").forEach(x=>x.classList.toggle("active",x===b));
   newGame();
@@ -1363,11 +1398,540 @@ $$("#colorSeg button").forEach(b=>b.addEventListener("click",()=>{
 newGame();
 </script>
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+"use strict";
+/* ================= Servidor: Firebase (Auth anónimo + Firestore) ================= */
+(function(){
+var CP=window.CPOnline={
+  ready:false,uid:null,db:null,auth:null,
+  activeChatId:null,activePeer:null,chats:[],users:[],
+  requestsIn:[],requestsOut:[],blockedIds:new Set(),
+  chessGameId:null,chessData:null,applyingRemote:false,
+  renderPeople:function(){},saveProfile:function(){},sendMessage:function(){},
+  unblock:function(){},sendChessMove:function(){},exitChess:function(){},resignChess:function(){}
+};
+var firebaseConfig={
+  apiKey:"AIzaSyATVMmQvYlnLlxn2tmgL45u8D1SNtgV08w",
+  authDomain:"conecta-py-c6e8b.firebaseapp.com",
+  projectId:"conecta-py-c6e8b",
+  storageBucket:"conecta-py-c6e8b.firebasestorage.app",
+  messagingSenderId:"73910245673",
+  appId:"1:73910245673:web:d0a17124af8cb252abff38"
+};
+var unsubMsgs=null,unsubChess=null,heartbeat=null,offlineToastShown=false,profileLoaded=false;
+var openGames={},myGames={};
+
+function myName(){return profile.name||(CP.uid?("Invitado "+CP.uid.slice(0,4).toUpperCase()):"Invitado");}
+function setConn(state,text,detail){
+  var badge=$("connBadge"),dot=$("connDot"),note=$("serverStatus"),chess=$("onlineChessStatus");
+  if(badge)badge.textContent=text;
+  if(dot){dot.className="dot-online"+(state==="on"?"":state==="wait"?" wait":" off");dot.title=text;}
+  if(note){note.textContent=detail||text;note.className="server-note"+(state==="off"?" bad":"");}
+  if(chess&&!CP.chessGameId)chess.textContent=state==="on"?"🟢 Servidor conectado: podés crear o aceptar desafíos.":(detail||text);
+}
+function goOffline(detail){
+  CP.ready=false;
+  setConn("off","📴 Sin conexión · modo local",detail||"📴 Sin conexión: estás en modo local. El chat de prueba, los stickers, los efectos, la voz y el ajedrez contra la computadora siguen funcionando.");
+  if(!offlineToastShown){offlineToastShown=true;toast("📴 Sin conexión: modo local. Todo lo de prueba sigue funcionando.");}
+  var oc=$("onlineCount");if(oc)oc.textContent="Sin conexión: no se puede ver la gente en línea.";
+  var pl=$("peopleList");if(pl)pl.innerHTML="";
+}
+function peerAvatarHtml(u){
+  if(u&&u.photo)return '<img src="'+escHtml(u.photo)+'" alt="">';
+  var n=(u&&u.name)||"?";return escHtml(n.trim()[0]?n.trim()[0].toUpperCase():"🙂");
+}
+function flagFor(country){return country==="Paraguay"?"🇵🇾 ":"🌎 ";}
+function placeText(u){
+  var parts=[flagFor(u.country)+(u.country||"Paraguay")];
+  if(u.country==="Paraguay"&&u.zone)parts.push(u.zone);
+  if(u.city)parts.push(u.city);
+  return parts.join(" · ");
+}
+
+/* ---------- Perfil y presencia ---------- */
+CP.saveProfile=function(announce){
+  if(!CP.ready||!CP.uid)return;
+  var data={
+    name:myName(),country:profile.country||"Paraguay",zone:profile.zone||"Central",
+    city:profile.city||"",status:profile.status||"",
+    photo:(profile.photo&&profile.photo.indexOf("data:")===0&&profile.photo.length<180000)?profile.photo:"",
+    online:$("pfOnline").checked,lastSeen:Date.now()
+  };
+  CP.db.collection("users").doc(CP.uid).set(data,{merge:true}).catch(function(err){
+    console.warn("saveProfile",err);
+    if(announce)toast("📴 No se pudo guardar en el servidor. Revisá tu conexión.");
+  });
+};
+function loadProfileThenStart(){
+  CP.db.collection("users").doc(CP.uid).get().then(function(doc){
+    if(doc.exists){
+      var d=doc.data();
+      if(d.name&&d.name.indexOf("Invitado ")!==0&&!profile.name){profile.name=d.name;$("pfName").value=d.name;}
+      if(d.country){profile.country=d.country;$("pfCountry").value=d.country;}
+      if(d.zone){profile.zone=d.zone;$("pfZone").value=d.zone;}
+      if(d.city){profile.city=d.city;$("pfCity").value=d.city;}
+      if(d.status){profile.status=d.status;$("pfStatus").value=d.status;}
+      if(d.photo&&!profile.photo)profile.photo=d.photo;
+      if(typeof d.online==="boolean")$("pfOnline").checked=d.online;
+      refreshProfileUI();
+    }
+  }).catch(function(err){console.warn("loadProfile",err);}).then(function(){
+    profileLoaded=true;
+    CP.saveProfile(false);
+    clearInterval(heartbeat);
+    heartbeat=setInterval(function(){if(CP.ready)CP.saveProfile(false);},20000);
+    startListeners();
+    if(!profile.name)setTimeout(function(){toast("👤 Poné tu nombre en Perfil para que la gente te reconozca en línea.");},1200);
   });
 }
+$("pfOnline").addEventListener("change",function(){
+  if(CP.ready){CP.saveProfile(false);toast($("pfOnline").checked?"🟢 Ahora te mostrás en línea.":"⚪ Ya no te mostrás en línea.");}
+});
+window.addEventListener("beforeunload",function(){
+  if(CP.ready&&CP.uid){try{CP.db.collection("users").doc(CP.uid).update({online:false,lastSeen:Date.now()});}catch(e){}}
+});
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&CP.ready)CP.saveProfile(false);});
+
+/* ---------- Gente en línea ---------- */
+CP.renderPeople=function(){
+  var list=$("peopleList"),count=$("onlineCount");
+  if(!list)return;
+  if(!CP.ready){if(count)count.textContent="Sin conexión: no se puede ver la gente en línea.";list.innerHTML="";return;}
+  var fc=$("filterCountry").value,fz=$("filterZone").value,now=Date.now();
+  var people=CP.users.filter(function(u){
+    return u.id!==CP.uid&&!CP.blockedIds.has(u.id)&&u.online!==false&&(now-(u.lastSeen||0))<65000
+      &&(!fc||u.country===fc)&&(!fz||u.zone===fz);
+  }).sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));});
+  if(count)count.textContent=people.length?("🟢 "+people.length+" persona(s) en línea ahora"):"Nadie más en línea por ahora. Compartí la app para que se sume tu gente 📤";
+  list.innerHTML=people.map(function(u){
+    var hasChat=CP.chats.some(function(c){return c.peerId===u.id;});
+    return '<div class="person"><span class="avatar">'+peerAvatarHtml(u)+'</span>'
+      +'<div class="info"><b>'+escHtml(u.name||"Invitado")+'</b> <span class="badge">🟢 En línea</span>'
+      +'<div class="muted" style="font-size:14px">'+escHtml(placeText(u))+'</div>'
+      +(u.status?'<div style="font-weight:700;margin-top:3px">'+escHtml(u.status)+'</div>':"")
+      +'</div><div class="acts">'
+      +(hasChat?'<button class="btn small green" data-openchat="'+escHtml(u.id)+'">💬 Abrir chat</button>'
+               :'<button class="btn small" data-request="'+escHtml(u.id)+'">💌 Solicitar charla</button>')
+      +'<button class="btn small ghost" data-block="'+escHtml(u.id)+'">🚫 Bloquear</button>'
+      +'<button class="btn small ghost" data-report="'+escHtml(u.id)+'">⚠️ Reportar</button>'
+      +'</div></div>';
+  }).join("");
+  $$("#peopleList [data-request]").forEach(function(b){b.addEventListener("click",function(){askRequest(b.dataset.request);});});
+  $$("#peopleList [data-openchat]").forEach(function(b){b.addEventListener("click",function(){
+    var c=CP.chats.filter(function(x){return x.peerId===b.dataset.openchat;})[0];
+    if(c)openChat(c.id,c.peerId,c.peerName);
+  });});
+  $$("#peopleList [data-block]").forEach(function(b){b.addEventListener("click",function(){blockUser(b.dataset.block);});});
+  $$("#peopleList [data-report]").forEach(function(b){b.addEventListener("click",function(){reportUser(b.dataset.report);});});
+};
+function userById(id){return CP.users.filter(function(u){return u.id===id;})[0]||null;}
+function nameOf(id,fallback){var u=userById(id);return (u&&u.name)||fallback||"Persona";}
+
+/* ---------- Solicitudes de charla ---------- */
+function askRequest(peerId){
+  if(!CP.ready){toast("📴 Sin conexión: no se puede enviar la solicitud.");return;}
+  var peer=userById(peerId),pname=nameOf(peerId);
+  var dup=CP.requestsOut.some(function(r){return r.to===peerId&&r.status==="pending";});
+  if(dup){toast("💌 Ya le enviaste una solicitud a "+pname+". Esperá su respuesta.");return;}
+  openModal(
+    '<h2>💌 Solicitud de charla</h2>'
+    +'<p class="muted">Para conversar con <b>'+escHtml(pname)+'</b> ('+escHtml(peer?placeText(peer):"")+'), escribí el motivo. La otra persona acepta o rechaza.</p>'
+    +'<label class="field" for="reqReason">Motivo: escriba el motivo de por qué quiere conversar</label>'
+    +'<textarea id="reqReason" maxlength="240" placeholder="Ej.: Hola, soy de tu zona y quiero practicar ajedrez."></textarea>'
+    +'<p class="muted" style="font-size:13px;margin-top:6px"><span id="reqCount">0</span>/240 · Sé respetuoso: si te pasás, te pueden bloquear y reportar.</p>'
+    +'<div class="row" style="margin-top:16px"><button class="btn green" id="reqSend">📨 Enviar solicitud</button>'
+    +'<button class="btn ghost" id="reqClose">Cancelar</button></div>'
+  );
+  $("reqReason").addEventListener("input",function(e){$("reqCount").textContent=e.target.value.length;});
+  $("reqClose").addEventListener("click",closeModal);
+  $("reqSend").addEventListener("click",function(){
+    var reason=$("reqReason").value.trim();
+    if(!reason){toast("✍️ Escribí el motivo de por qué querés conversar.");$("reqReason").focus();return;}
+    $("reqSend").disabled=true;
+    CP.db.collection("requests").add({
+      from:CP.uid,to:peerId,fromName:myName(),toName:pname,
+      fromPlace:placeText(profile),reason:reason,status:"pending",createdAt:Date.now()
+    }).then(function(){closeModal();toast("📨 Solicitud enviada a "+pname+". Si acepta, se abre el chat.");})
+      .catch(function(err){console.warn(err);$("reqSend").disabled=false;toast("📴 No se pudo enviar. Revisá tu conexión.");});
+  });
+}
+function renderRequests(){
+  var badge=$("reqBadge");
+  var pending=CP.requestsIn.filter(function(r){return r.status==="pending"&&!CP.blockedIds.has(r.from);});
+  if(badge){badge.hidden=!pending.length;badge.textContent=pending.length?pending.length+" nueva(s)":"";}
+  var box=$("requestsIn");
+  if(box){
+    box.innerHTML=pending.length?pending.map(function(r){
+      return '<div class="person"><span class="avatar">'+peerAvatarHtml(userById(r.from)||{name:r.fromName})+'</span>'
+        +'<div class="info"><b>'+escHtml(r.fromName||"Persona")+'</b>'
+        +'<div class="muted" style="font-size:14px">'+escHtml(r.fromPlace||"")+'</div>'
+        +'<div style="font-weight:700;margin-top:4px">Motivo: “'+escHtml(r.reason||"")+'”</div></div>'
+        +'<div class="acts"><button class="btn small green" data-accept="'+escHtml(r.id)+'">✅ Aceptar y chatear</button>'
+        +'<button class="btn small ghost" data-reject="'+escHtml(r.id)+'">❌ Rechazar</button>'
+        +'<button class="btn small red" data-rblock="'+escHtml(r.from)+'">🚫 Bloquear</button>'
+        +'<button class="btn small ghost" data-rreport="'+escHtml(r.from)+'">⚠️ Reportar</button></div></div>';
+    }).join(""):'<p class="muted">Nadie te pidió conversar todavía. Cuando alguien te envíe una solicitud, aparece acá con su motivo.</p>';
+    $$("#requestsIn [data-accept]").forEach(function(b){b.addEventListener("click",function(){acceptRequest(b.dataset.accept);});});
+    $$("#requestsIn [data-reject]").forEach(function(b){b.addEventListener("click",function(){
+      CP.db.collection("requests").doc(b.dataset.reject).update({status:"rejected"}).then(function(){toast("❌ Solicitud rechazada.");});
+    });});
+    $$("#requestsIn [data-rblock]").forEach(function(b){b.addEventListener("click",function(){blockUser(b.dataset.rblock);});});
+    $$("#requestsIn [data-rreport]").forEach(function(b){b.addEventListener("click",function(){reportUser(b.dataset.rreport);});});
+  }
+  var out=$("requestsOut");
+  if(out){
+    var mine=CP.requestsOut.slice().sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);}).slice(0,10);
+    out.innerHTML=mine.length?mine.map(function(r){
+      var st=r.status==="accepted"?"✅ Aceptada":r.status==="rejected"?"❌ Rechazada":"⏳ Esperando respuesta";
+      return '<div class="person"><span class="avatar">💌</span><div class="info"><b>'+escHtml(r.toName||"Persona")+'</b>'
+        +'<div class="muted" style="font-size:14px">Motivo: “'+escHtml(r.reason||"")+'”</div></div>'
+        +'<span class="badge">'+st+'</span></div>';
+    }).join(""):'<p class="muted">Todavía no enviaste ninguna solicitud.</p>';
+  }
+}
+function chatIdFor(a,b){return [a,b].sort().join("_");}
+function acceptRequest(reqId){
+  var r=CP.requestsIn.filter(function(x){return x.id===reqId;})[0];
+  if(!r)return;
+  var cid=chatIdFor(CP.uid,r.from);
+  var names={};names[CP.uid]=myName();names[r.from]=r.fromName||nameOf(r.from);
+  CP.db.collection("chats").doc(cid).set({
+    members:[CP.uid,r.from],names:names,createdAt:Date.now(),updatedAt:Date.now(),lastMessage:""
+  },{merge:true}).then(function(){
+    return CP.db.collection("requests").doc(reqId).update({status:"accepted",chatId:cid});
+  }).then(function(){
+    toast("✅ ¡Solicitud aceptada! Ya pueden conversar.");
+    openChat(cid,r.from,names[r.from]);
+  }).catch(function(err){console.warn(err);toast("📴 No se pudo aceptar. Revisá tu conexión.");});
+}
+
+/* ---------- Bloqueo y reporte ---------- */
+function blockUser(peerId){
+  if(!CP.ready)return;
+  var pname=nameOf(peerId);
+  CP.db.collection("blocks").doc(CP.uid+"_"+peerId).set({
+    from:CP.uid,to:peerId,toName:pname,createdAt:Date.now()
+  }).then(function(){
+    toast("🚫 Bloqueaste a "+pname+". Ya no te puede escribir ni te ve.");
+    if(CP.activePeer===peerId)openLocalChat();
+  }).catch(function(err){console.warn(err);toast("📴 No se pudo bloquear. Revisá tu conexión.");});
+}
+function reportUser(peerId){
+  if(!CP.ready)return;
+  var pname=nameOf(peerId);
+  CP.db.collection("reports").add({
+    from:CP.uid,fromName:myName(),reported:peerId,reportedName:pname,createdAt:Date.now()
+  }).then(function(){
+    toast("⚠️ Reporte enviado. También bloqueamos a "+pname+" para cuidarte.");
+    blockUser(peerId);
+  }).catch(function(err){console.warn(err);toast("📴 No se pudo reportar. Revisá tu conexión.");});
+}
+CP.unblock=function(peerId,pname){
+  if(!CP.ready)return;
+  CP.db.collection("blocks").doc(CP.uid+"_"+peerId).delete().then(function(){
+    toast("✅ Desbloqueaste a "+(pname||"esa persona")+".");
+  }).catch(function(err){console.warn(err);toast("📴 No se pudo desbloquear.");});
+};
+
+/* ---------- Chat real ---------- */
+function renderChatSelect(){
+  var sel=$("chatSelect");if(!sel)return;
+  var cur=CP.activeChatId||"";
+  sel.innerHTML='<option value="">🤖 Prueba local (asistente)</option>'+CP.chats.map(function(c){
+    return '<option value="'+escHtml(c.id)+'">💬 '+escHtml(c.peerName)+'</option>';
+  }).join("");
+  sel.value=cur;
+}
+function openLocalChat(){
+  CP.activeChatId=null;CP.activePeer=null;
+  if(unsubMsgs){unsubMsgs();unsubMsgs=null;}
+  $("chatAvatar").textContent="🤖";
+  $("chatTitle").textContent="Chat de prueba";
+  $("chatSub").textContent="Probá stickers, efectos, emoticones y notas de voz";
+  messagesEl.innerHTML="";
+  addText("them","¡Hola! 👋 Este es el chat de prueba local. Para hablar con personas, andá a 🌎 Gente y enviá una solicitud de charla.");
+  renderChatSelect();showView("chat");
+}
+function openChat(cid,peerId,peerName){
+  CP.activeChatId=cid;CP.activePeer=peerId;
+  var peer=userById(peerId);
+  $("chatAvatar").innerHTML=peerAvatarHtml(peer||{name:peerName});
+  $("chatTitle").textContent=peerName||nameOf(peerId);
+  $("chatSub").textContent=peer?placeText(peer):"Conversación privada";
+  messagesEl.innerHTML="";
+  renderChatSelect();showView("chat");
+  if(unsubMsgs)unsubMsgs();
+  var first=true;
+  unsubMsgs=CP.db.collection("chats").doc(cid).collection("messages")
+    .orderBy("ts","asc").limitToLast(200)
+    .onSnapshot(function(snap){
+      snap.docChanges().forEach(function(ch){
+        if(ch.type!=="added")return;
+        renderMessage(ch.doc.data(),!first);
+      });
+      first=false;
+      if(snap.empty)addText("them","¡Ya están conectados! 👋 Escribí el primer mensaje, mandá un sticker 🏷️, un efecto ✨ o una nota de voz 🎤.",null,peerAvatarHtml(peer||{name:peerName}));
+    },function(err){console.warn("messages",err);toast("📴 Se cortó la conexión del chat. Modo local disponible en Prueba local.");});
+}
+function renderMessage(m,isNew){
+  var mine=m.from===CP.uid,who=mine?"me":"them";
+  var peer=userById(CP.activePeer);
+  var av=mine?null:peerAvatarHtml(peer||{name:$("chatTitle").textContent});
+  if(m.type==="sticker"){
+    renderStickerMsg(who,m.emoji||"",m.label||"",m.bg||"#e7f5ff",m.img||null,m.ts,av);
+  }else if(m.type==="audio"&&m.audio){
+    addAudioMessage(m.audio,m.dur||0,who,m.ts,av);
+  }else if(m.type==="fx"){
+    addText(who,(m.emoji||"✨")+" Efecto: "+(m.label||""),m.ts,av);
+    if(isNew&&!mine&&typeof m.fx==="number"&&EFFECTS[m.fx])EFFECTS[m.fx][2]();
+  }else{
+    addText(who,m.text||"",m.ts,av);
+  }
+}
+CP.sendMessage=function(data){
+  if(!CP.ready||!CP.activeChatId){toast("📴 Sin conexión: el mensaje no se pudo enviar.");return;}
+  data.from=CP.uid;data.ts=Date.now();
+  var preview=data.type==="text"?data.text:data.type==="sticker"?"🏷️ Sticker":data.type==="audio"?"🎤 Nota de voz":"✨ Efecto";
+  CP.db.collection("chats").doc(CP.activeChatId).collection("messages").add(data)
+    .then(function(){
+      CP.db.collection("chats").doc(CP.activeChatId).update({lastMessage:preview,updatedAt:Date.now()}).catch(function(){});
+    })
+    .catch(function(err){
+      console.warn("sendMessage",err);
+      toast(err&&err.code==="invalid-argument"?"⚠️ Ese contenido es muy grande para enviarlo. Probá con algo más corto.":"📴 No se pudo enviar. Revisá tu conexión.");
+    });
+};
+$("chatSelect").addEventListener("change",function(e){
+  var v=e.target.value;
+  if(!v){openLocalChat();return;}
+  var c=CP.chats.filter(function(x){return x.id===v;})[0];
+  if(c)openChat(c.id,c.peerId,c.peerName);
+});
+
+/* ---------- Ajedrez online ---------- */
+function renderChallenges(){
+  var open=Object.keys(openGames).map(function(k){return openGames[k];})
+    .filter(function(g){return g.status==="open"&&g.white!==CP.uid&&!CP.blockedIds.has(g.white);})
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  var box=$("challengesList");
+  if(box){
+    box.innerHTML=!CP.ready?'<p class="muted">Sin conexión: los desafíos online no están disponibles.</p>'
+      :open.length?open.map(function(g){
+        return '<div class="person"><span class="avatar">♞</span><div class="info"><b>'+escHtml(g.whiteName||"Jugador")+'</b>'
+          +'<div class="muted" style="font-size:14px">Desafío abierto · juega con blancas, vos con negras</div></div>'
+          +'<button class="btn small green" data-accept-game="'+escHtml(g.id)+'">⚔️ Aceptar desafío</button></div>';
+      }).join(""):'<p class="muted">No hay desafíos abiertos. Creá uno y compartí la app para que alguien lo acepte.</p>';
+    $$("#challengesList [data-accept-game]").forEach(function(b){b.addEventListener("click",function(){acceptChallenge(b.dataset.acceptGame);});});
+  }
+  var mine=Object.keys(myGames).map(function(k){return myGames[k];})
+    .sort(function(a,b){return (b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0);}).slice(0,10);
+  var mbox=$("myGamesList");
+  if(mbox){
+    mbox.innerHTML=mine.length?mine.map(function(g){
+      var rival=g.white===CP.uid?(g.blackName||"esperando rival"):(g.whiteName||"rival");
+      var st=g.status==="open"?"⏳ Esperando rival":g.status==="finished"?"🏁 Terminada":"🎮 En juego";
+      return '<div class="person"><span class="avatar">♟️</span><div class="info"><b>Contra '+escHtml(rival)+'</b>'
+        +'<div class="muted" style="font-size:14px">'+st+' · '+(g.moves?g.moves.length:0)+' jugada(s)</div></div>'
+        +'<div class="acts"><button class="btn small" data-open-game="'+escHtml(g.id)+'">Abrir partida</button>'
+        +(g.status==="open"?'<button class="btn small ghost" data-cancel-game="'+escHtml(g.id)+'">Cancelar desafío</button>':"")
+        +'</div></div>';
+    }).join(""):'<p class="muted">Todavía no tenés partidas online.</p>';
+    $$("#myGamesList [data-open-game]").forEach(function(b){b.addEventListener("click",function(){openChessGame(b.dataset.openGame,true);});});
+    $$("#myGamesList [data-cancel-game]").forEach(function(b){b.addEventListener("click",function(){
+      CP.db.collection("chessGames").doc(b.dataset.cancelGame).delete().then(function(){toast("♟️ Desafío cancelado.");});
+    });});
+  }
+}
+$("btnCreateChallenge").addEventListener("click",function(){
+  if(!CP.ready){toast("📴 Sin conexión: no se puede crear el desafío.");return;}
+  if(!profile.name)toast("👤 Consejo: poné tu nombre en Perfil para que te reconozcan.");
+  CP.db.collection("chessGames").add({
+    white:CP.uid,black:null,whiteName:myName(),blackName:null,
+    status:"open",moves:[],turn:"w",result:"",createdAt:Date.now(),updatedAt:Date.now()
+  }).then(function(ref){
+    toast("⚔️ ¡Desafío creado! Cuando alguien lo acepte, empieza la partida.");
+    openChessGame(ref.id,true);
+  }).catch(function(err){console.warn(err);toast("📴 No se pudo crear el desafío.");});
+});
+function acceptChallenge(gid){
+  var ref=CP.db.collection("chessGames").doc(gid);
+  CP.db.runTransaction(function(tx){
+    return tx.get(ref).then(function(doc){
+      if(!doc.exists)throw new Error("gone");
+      var d=doc.data();
+      if(d.status!=="open"||d.black)throw new Error("taken");
+      tx.update(ref,{black:CP.uid,blackName:myName(),status:"playing",updatedAt:Date.now()});
+    });
+  }).then(function(){
+    toast("⚔️ ¡Desafío aceptado! Jugás con negras. Espera la primera jugada de las blancas.");
+    openChessGame(gid,true);
+  }).catch(function(err){
+    console.warn(err);
+    toast(err&&err.message==="taken"?"♟️ Ese desafío ya lo aceptó otra persona.":"📴 No se pudo aceptar el desafío.");
+  });
+}
+function applyChessData(g){
+  CP.chessData=g;
+  playerColor=g.white===CP.uid?"w":"b";
+  $$("#colorSeg button").forEach(function(x){x.classList.toggle("active",x.dataset.color===playerColor);});
+  CP.applyingRemote=true;
+  game=startState();moveLog=[];history=[];lastMove=null;selected=-1;hintSquares=[];gameOver=false;
+  (g.moves||[]).forEach(function(mv){
+    var legal=legalMoves(game);
+    var m=legal.filter(function(x){return x.from===mv.from&&x.to===mv.to&&((x.promo||null)===(mv.promo||null));})[0];
+    if(!m)return;
+    moveLog.push(mv.n||notation(game,m));
+    game=applyMove(game,m);lastMove=m;
+  });
+  legalCache=legalMoves(game);
+  var ended=endCheck();
+  if(g.status==="finished"&&g.result&&!ended)gameOver=g.result;
+  CP.applyingRemote=false;
+  renderBoard();
+  var rival=playerColor==="w"?(g.blackName||"rival"):(g.whiteName||"rival");
+  var st=$("onlineChessStatus");
+  if(st){
+    st.textContent=g.status==="open"?"⏳ Tu desafío está abierto. Esperando que alguien lo acepte…"
+      :g.status==="finished"?"🏁 Partida online terminada contra "+rival+"."
+      :"⚔️ Partida online contra "+rival+" · jugás con "+(playerColor==="w"?"blancas":"negras")+" · "+(game.turn===playerColor?"tu turno":"turno de tu rival");
+  }
+  $("btnExitOnline").hidden=false;
+}
+function openChessGame(gid,goToBoard){
+  CP.chessGameId=gid;
+  if(unsubChess)unsubChess();
+  unsubChess=CP.db.collection("chessGames").doc(gid).onSnapshot(function(doc){
+    if(!doc.exists){toast("♟️ Esa partida ya no existe.");CP.exitChess(true);return;}
+    var g=doc.data();g.id=doc.id;
+    var wasOpen=CP.chessData&&CP.chessData.status==="open";
+    applyChessData(g);
+    if(wasOpen&&g.status==="playing")toast("⚔️ ¡Aceptaron tu desafío! A jugar.");
+  },function(err){console.warn("chessGame",err);toast("📴 Se cortó la conexión de la partida.");});
+  if(goToBoard)showView("ajedrez");
+}
+CP.sendChessMove=function(m,nota){
+  if(!CP.ready||!CP.chessGameId)return;
+  var seq=CP.chessData&&CP.chessData.moves?CP.chessData.moves.length:0;
+  CP.db.collection("chessGames").doc(CP.chessGameId).update({
+    moves:firebase.firestore.FieldValue.arrayUnion({from:m.from,to:m.to,promo:m.promo||null,n:nota,seq:seq,ts:Date.now()}),
+    turn:playerColor==="w"?"b":"w",updatedAt:Date.now()
+  }).catch(function(err){console.warn("sendChessMove",err);toast("📴 Tu jugada no se pudo enviar. Revisá tu conexión.");});
+};
+CP.resignChess=function(){
+  if(!CP.ready||!CP.chessGameId)return;
+  var rival=CP.chessData?(playerColor==="w"?(CP.chessData.blackName||"tu rival"):(CP.chessData.whiteName||"tu rival")):"tu rival";
+  CP.db.collection("chessGames").doc(CP.chessGameId).update({
+    status:"finished",result:"🏳️ "+myName()+" se rindió. Ganó "+rival+".",updatedAt:Date.now()
+  }).catch(function(){});
+};
+CP.exitChess=function(announce){
+  CP.chessGameId=null;CP.chessData=null;
+  if(unsubChess){unsubChess();unsubChess=null;}
+  $("btnExitOnline").hidden=true;
+  setConn(CP.ready?"on":"off",CP.ready?"🟢 En línea":"📴 Sin conexión · modo local");
+  if(announce)toast("🤖 Volviste al modo contra la computadora.");
+};
+$("btnExitOnline").addEventListener("click",function(){CP.exitChess(true);newGame();});
+
+/* ---------- Listeners ---------- */
+function startListeners(){
+  var db=CP.db;
+  db.collection("users").where("lastSeen",">",Date.now()-300000).limit(200)
+    .onSnapshot(function(snap){
+      CP.users=snap.docs.map(function(d){var u=d.data();u.id=d.id;return u;});
+      CP.renderPeople();
+    },function(err){console.warn("users",err);});
+  setInterval(function(){if(CP.ready)CP.renderPeople();},15000);
+
+  db.collection("blocks").where("from","==",CP.uid).onSnapshot(function(snap){
+    CP.blockedIds=new Set(snap.docs.map(function(d){return d.data().to;}));
+    blocked=snap.docs.map(function(d){var b=d.data();return {id:b.to,name:b.toName||nameOf(b.to)};});
+    renderBlocked();CP.renderPeople();renderRequests();renderChallenges();
+  },function(err){console.warn("blocks",err);});
+
+  db.collection("requests").where("to","==",CP.uid).onSnapshot(function(snap){
+    CP.requestsIn=snap.docs.map(function(d){var r=d.data();r.id=d.id;return r;});
+    renderRequests();
+  },function(err){console.warn("requestsIn",err);});
+  db.collection("requests").where("from","==",CP.uid).onSnapshot(function(snap){
+    var before=CP.requestsOut;
+    CP.requestsOut=snap.docs.map(function(d){var r=d.data();r.id=d.id;return r;});
+    CP.requestsOut.forEach(function(r){
+      var old=before.filter(function(x){return x.id===r.id;})[0];
+      if(old&&old.status==="pending"&&r.status==="accepted"){
+        toast("✅ "+(r.toName||"La persona")+" aceptó tu solicitud. ¡A chatear!");
+        if(r.chatId)openChat(r.chatId,r.to,r.toName);
+      }
+      if(old&&old.status==="pending"&&r.status==="rejected")
+        toast("❌ "+(r.toName||"La persona")+" rechazó tu solicitud.");
+    });
+    renderRequests();
+  },function(err){console.warn("requestsOut",err);});
+
+  db.collection("chats").where("members","array-contains",CP.uid).onSnapshot(function(snap){
+    CP.chats=snap.docs.map(function(d){
+      var c=d.data();
+      var peerId=(c.members||[]).filter(function(m){return m!==CP.uid;})[0];
+      return {id:d.id,peerId:peerId,peerName:(c.names&&c.names[peerId])||nameOf(peerId),updatedAt:c.updatedAt||0};
+    }).filter(function(c){return c.peerId&&!CP.blockedIds.has(c.peerId);})
+      .sort(function(a,b){return b.updatedAt-a.updatedAt;});
+    renderChatSelect();CP.renderPeople();
+  },function(err){console.warn("chats",err);});
+
+  db.collection("chessGames").where("status","==","open").limit(50).onSnapshot(function(snap){
+    openGames={};
+    snap.docs.forEach(function(d){var g=d.data();g.id=d.id;openGames[d.id]=g;});
+    renderChallenges();
+  },function(err){console.warn("openGames",err);});
+  function mineSnap(snap){
+    snap.docs.forEach(function(d){var g=d.data();g.id=d.id;myGames[d.id]=g;});
+    renderChallenges();
+  }
+  db.collection("chessGames").where("white","==",CP.uid).onSnapshot(mineSnap,function(err){console.warn(err);});
+  db.collection("chessGames").where("black","==",CP.uid).onSnapshot(mineSnap,function(err){console.warn(err);});
+}
+
+/* ---------- Arranque ---------- */
+window.addEventListener("offline",function(){goOffline();});
+window.addEventListener("online",function(){
+  if(!CP.ready){offlineToastShown=false;boot();}
+});
+function boot(){
+  if(typeof firebase==="undefined"||!firebase.initializeApp){
+    goOffline("📴 Sin conexión: no se pudo cargar el servidor. Estás en modo local; el chat de prueba, stickers, efectos, voz y ajedrez contra la computadora funcionan igual.");
+    return;
+  }
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+    CP.auth=firebase.auth();CP.db=firebase.firestore();
+  }catch(err){console.warn(err);goOffline();return;}
+  setConn("wait","⏳ Conectando…","⏳ Conectando al servidor…");
+  CP.auth.onAuthStateChanged(function(user){
+    if(user){
+      CP.uid=user.uid;CP.ready=true;offlineToastShown=false;
+      setConn("on","🟢 En línea","🟢 Servidor conectado. Ya aparecés en línea para las demás personas.");
+      if(!profileLoaded)loadProfileThenStart();
+      else{CP.saveProfile(false);}
+      renderChallenges();
+    }
+  });
+  if(!CP.auth.currentUser){
+    CP.auth.signInAnonymously().catch(function(err){
+      console.warn("signInAnonymously",err);
+      if(err&&(err.code==="auth/operation-not-allowed"||err.code==="auth/admin-restricted-operation")){
+        goOffline("⚠️ El servidor todavía no acepta ingresos anónimos: falta activar Authentication → Anónimo en Firebase. Mientras tanto estás en modo local.");
+      }else if(err&&err.code==="auth/network-request-failed"){
+        goOffline();
+      }else{
+        goOffline("📴 No se pudo conectar al servidor ("+(err&&err.code?err.code:"error")+"). Estás en modo local; todo lo de prueba sigue funcionando.");
+      }
+    });
+  }
+}
+boot();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
 </script>
 </body>
 </html>
