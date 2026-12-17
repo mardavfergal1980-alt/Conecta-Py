@@ -241,6 +241,7 @@ textarea{resize:vertical;min-height:84px}
 .chess-status{font-family:"Baloo 2",sans-serif;font-size:21px;font-weight:800;text-align:center;padding:10px 6px 2px}
 /* conecta-py-fix-2026-12-17f-ajedrez-video: nombres + videollamada en partida */
 /* conecta-py-fix-2026-12-17i-video-chiquito-arrastrable */
+/* conecta-py-fix-2026-12-17j-video-limpio-solo-x */
 #chessVs{display:none;text-align:center;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:20px;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;box-shadow:var(--shadow)}
 #chessVs.show{display:block}
 #chessVs .vs-sub{font-family:"Nunito",sans-serif;font-size:13.5px;color:var(--muted);font-weight:800;margin-top:2px}
@@ -249,8 +250,11 @@ textarea{resize:vertical;min-height:84px}
 #chessCallBox.show{display:block}
 #chessCallHead{display:flex;align-items:center;gap:4px;padding:5px 6px 5px 9px;font-weight:900;font-size:12.5px;cursor:move;background:rgba(255,255,255,.10);touch-action:none}
 #chessCallHeadName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-#btnChessMin{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:900;display:grid;place-items:center;padding:0}
-#chessCallBox.mini #chessCallStage,#chessCallBox.mini #chessCallStatus,#chessCallBox.mini #chessCallBtns{display:none}
+#btnChessClose{flex:none;width:27px;height:27px;border-radius:50%;border:1.5px solid rgba(255,255,255,.65);background:linear-gradient(135deg,var(--red),#f0552f);color:#fff;font-size:15px;font-weight:900;display:grid;place-items:center;padding:0;line-height:1}
+/* limpio por defecto: sin botones ni estado; aparecen al tocar o si suena entrante */
+#chessCallBtns,#chessCallStatus{display:none}
+#chessCallBox.controls #chessCallBtns,#chessCallBox.ringing #chessCallBtns{display:flex}
+#chessCallBox.controls #chessCallStatus,#chessCallBox.ringing #chessCallStatus{display:block}
 #chessCallStage{position:relative;height:112px;background:#1a2340;cursor:move;touch-action:none}
 #chessRemoteVideo{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #chessLocalVideo{position:absolute;right:5px;bottom:5px;width:34px;height:46px;pointer-events:none;object-fit:cover;border-radius:10px;border:1.5px solid #fff;background:#000}
@@ -638,7 +642,7 @@ textarea{resize:vertical;min-height:84px}
 
 <!-- Videollamada chiquita dentro de la partida de ajedrez -->
 <div id="chessCallBox" role="dialog" aria-label="Videollamada de la partida">
-  <div id="chessCallHead"><span id="chessCallHeadName">🎥 Partida</span><button id="btnChessMin" type="button" title="Achicar / agrandar" aria-label="Achicar o agrandar la videollamada">–</button></div>
+  <div id="chessCallHead"><span id="chessCallHeadName">🎥 Partida</span><button id="btnChessClose" type="button" title="Cortar la videollamada" aria-label="Cortar la videollamada">✕</button></div>
   <div id="chessCallStage">
     <video id="chessRemoteVideo" autoplay playsinline></video>
     <video id="chessLocalVideo" autoplay muted playsinline hidden></video>
@@ -2468,7 +2472,7 @@ function refreshCallUI(){
   if(CALL.context==="chess"){
     $("callOverlay").classList.remove("show");
     $("chessCallBox").classList.add("show");
-    $("chessCallHeadName").textContent="🎥 "+(CALL.peerName||"Rival");if(incoming)$("chessCallBox").classList.remove("mini");restoreChessCallPos();
+    $("chessCallHeadName").textContent="🎥 "+(CALL.peerName||"Rival");$("chessCallBox").classList.toggle("ringing",incoming);restoreChessCallPos();
     $("btnChessAccept").hidden=!incoming;
     $("btnChessReject").hidden=!incoming;
     $("btnChessHangup").hidden=incoming;
@@ -2967,7 +2971,7 @@ $("btnChessCam").addEventListener("click",function(){
   function startDrag(e){
     if(e.target.closest("button"))return;
     var r=box.getBoundingClientRect();
-    drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};
+    drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,sx:e.clientX,sy:e.clientY,moved:false};
     box.style.left=r.left+"px";box.style.top=r.top+"px";
     box.style.right="auto";box.style.bottom="auto";
     try{box.setPointerCapture(e.pointerId);}catch(err){}
@@ -2975,7 +2979,8 @@ $("btnChessCam").addEventListener("click",function(){
   }
   function moveDrag(e){
     if(!drag||e.pointerId!==drag.id)return;
-    drag.moved=true;
+    if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>8)drag.moved=true;
+    if(!drag.moved)return;
     var c=clampPos(e.clientX-drag.dx,e.clientY-drag.dy);
     box.style.left=c[0]+"px";box.style.top=c[1]+"px";
     if(e.cancelable)e.preventDefault();
@@ -2984,6 +2989,11 @@ $("btnChessCam").addEventListener("click",function(){
     if(!drag||(e.pointerId!==undefined&&e.pointerId!==drag.id))return;
     if(drag.moved){
       try{localStorage.setItem("cpChessCallPos",JSON.stringify({x:parseFloat(box.style.left)||0,y:parseFloat(box.style.top)||0}));}catch(err){}
+    }else if(e.type==="pointerup"&&!box.classList.contains("ringing")){
+      /* toque sin arrastrar: mostrar/ocultar micrófono y cámara */
+      var on=box.classList.toggle("controls");
+      clearTimeout(box._ctlTimer);
+      if(on)box._ctlTimer=setTimeout(function(){box.classList.remove("controls");},4500);
     }
     drag=null;
   }
@@ -2998,13 +3008,10 @@ $("btnChessCam").addEventListener("click",function(){
     var c=clampPos(parseFloat(box.style.left)||0,parseFloat(box.style.top)||0);
     box.style.left=c[0]+"px";box.style.top=c[1]+"px";
   });
-  $("btnChessMin").addEventListener("click",function(){
-    var mini=box.classList.toggle("mini");
-    this.textContent=mini?"+":"–";
-    if(box.style.left){
-      var c=clampPos(parseFloat(box.style.left)||0,parseFloat(box.style.top)||0);
-      box.style.left=c[0]+"px";box.style.top=c[1]+"px";
-    }
+  $("btnChessClose").addEventListener("click",function(){
+    /* la X corta: si está sonando rechaza, si no cuelga (mismo handler de siempre) */
+    box.classList.remove("controls");
+    $("btnChessHangup").click();
   });
 })();
 function startChessVideo(){
