@@ -2118,7 +2118,7 @@ $("chatSelect").addEventListener("change",function(e){
 });
 
 /* ---------- Llamada de voz y videollamada (WebRTC + Firestore) ---------- */
-/* conecta-py-fix-2026-12-17: llamadas en ambas direcciones, ajedrez auto-ingreso, video HD */
+/* conecta-py-fix-2026-12-17b: llamadas en ambas direcciones, ajedrez auto-ingreso, video HD */
 CP.startCall=function(){};
 var CALL=null,handledCalls={},ringCtx=null,ringInt=null,vibrateInt=null;
 function setCallButtons(on){
@@ -2592,10 +2592,21 @@ $("btnFlipCall").addEventListener("click",function(){
 });
 
 /* ---------- Ajedrez online ---------- */
+var cleanedGames={};
+function cleanupGameOnce(gid){
+  if(cleanedGames[gid]||CP.chessGameId===gid)return;
+  cleanedGames[gid]=true;
+  CP.db.collection("chessGames").doc(gid).delete().catch(function(){});
+}
 function renderChallenges(){
+  var nowC=Date.now(),seenWhite={};
   var open=Object.keys(openGames).map(function(k){return openGames[k];})
-    .filter(function(g){return g.status==="open"&&g.white!==CP.uid&&!CP.blockedIds.has(g.white);})
-    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+    .filter(function(g){return g.status==="open"&&g.white!==CP.uid&&!CP.blockedIds.has(g.white)
+      &&(nowC-(g.createdAt||0))<3600000;})
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);})
+    .filter(function(g){ /* un solo desafío por persona: el más nuevo */
+      if(seenWhite[g.white])return false;seenWhite[g.white]=true;return true;
+    });
   var box=$("challengesList");
   if(box){
     box.innerHTML=!CP.ready?'<p class="muted">Sin conexión: los desafíos online no están disponibles.</p>'
@@ -2606,8 +2617,31 @@ function renderChallenges(){
       }).join(""):'<p class="muted">No hay desafíos abiertos. Creá uno y compartí la app para que alguien lo acepte.</p>';
     $$("#challengesList [data-accept-game]").forEach(function(b){b.addEventListener("click",function(){acceptChallenge(b.dataset.acceptGame);});});
   }
-  var mine=Object.keys(myGames).map(function(k){return myGames[k];})
-    .sort(function(a,b){return (b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0);}).slice(0,10);
+  /* Deduplicar mis partidas: entre los mismos jugadores queda una sola
+     (la de más jugadas / más nueva); las duplicadas sin jugadas se limpian. */
+  var mineAll=Object.keys(myGames).map(function(k){return myGames[k];})
+    .filter(function(g){return g.status!=="open"||(nowC-(g.createdAt||0))<3600000;});
+  var byPair={};
+  mineAll.forEach(function(g){
+    if(g.status!=="playing"){return;}
+    var key=[g.white,g.black].sort().join("_");
+    var cur=byPair[key];
+    var score=(g.moves?g.moves.length:0)*10000000000000+(g.updatedAt||g.createdAt||0);
+    if(!cur||score>cur.score)byPair[key]={g:g,score:score};
+  });
+  mineAll.forEach(function(g){
+    if(g.status!=="playing")return;
+    var key=[g.white,g.black].sort().join("_");
+    if(byPair[key]&&byPair[key].g.id!==g.id&&(g.moves||[]).length===0)cleanupGameOnce(g.id);
+  });
+  var seenPair={};
+  var mine=mineAll
+    .sort(function(a,b){return ((b.moves?b.moves.length:0)-(a.moves?a.moves.length:0))||((b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));})
+    .filter(function(g){
+      if(g.status!=="playing")return true;
+      var key=[g.white,g.black].sort().join("_");
+      if(seenPair[key])return false;seenPair[key]=true;return true;
+    }).slice(0,10);
   var mbox=$("myGamesList");
   if(mbox){
     mbox.innerHTML=mine.length?mine.map(function(g){
@@ -2625,18 +2659,41 @@ function renderChallenges(){
     });});
   }
 }
+var creatingChallenge=false;
 $("btnCreateChallenge").addEventListener("click",function(){
   if(!CP.ready){toast("📴 Sin conexión: no se puede crear el desafío.");return;}
+  if(creatingChallenge)return;
+  var myOpen=Object.keys(myGames).map(function(k){return myGames[k];})
+    .filter(function(g){return g.status==="open"&&g.white===CP.uid;})
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  if(myOpen.length){
+    myOpen.slice(1).forEach(function(g){cleanupGameOnce(g.id);});
+    toast("⚔️ Ya tenés un desafío abierto. Te llevo a ese tablero.");
+    openChessGame(myOpen[0].id,true);return;
+  }
+  creatingChallenge=true;
+  setTimeout(function(){creatingChallenge=false;},4000);
   if(!profile.name)toast("👤 Consejo: poné tu nombre en Perfil para que te reconozcan.");
   CP.db.collection("chessGames").add({
     white:CP.uid,black:null,whiteName:myName(),blackName:null,
     status:"open",moves:[],turn:"w",result:"",createdAt:Date.now(),updatedAt:Date.now()
   }).then(function(ref){
+    creatingChallenge=false;
     toast("⚔️ ¡Desafío creado! Cuando alguien lo acepte, empieza la partida.");
     openChessGame(ref.id,true);
   }).catch(function(err){console.warn(err);toast("📴 No se pudo crear el desafío.");});
 });
 function acceptChallenge(gid){
+  var target=openGames[gid];
+  if(target){
+    var existing=Object.keys(myGames).map(function(k){return myGames[k];})
+      .filter(function(g){return g.status==="playing"&&g.white===target.white&&g.black===CP.uid;})
+      .sort(function(a,b){return ((b.moves?b.moves.length:0)-(a.moves?a.moves.length:0))||((b.updatedAt||0)-(a.updatedAt||0));})[0];
+    if(existing){
+      toast("⚔️ Ya estás jugando contra "+(target.whiteName||"esa persona")+". Te llevo al tablero.");
+      openChessGame(existing.id,true);return;
+    }
+  }
   var ref=CP.db.collection("chessGames").doc(gid);
   CP.db.runTransaction(function(tx){
     return tx.get(ref).then(function(doc){
@@ -2646,6 +2703,10 @@ function acceptChallenge(gid){
       tx.update(ref,{black:CP.uid,blackName:myName(),status:"playing",updatedAt:Date.now()});
     });
   }).then(function(){
+    if(target)Object.keys(openGames).forEach(function(k){
+      var g=openGames[k];
+      if(g.id!==gid&&g.status==="open"&&g.white===target.white)cleanupGameOnce(g.id);
+    });
     toast("⚔️ ¡Desafío aceptado! Jugás con negras. Espera la primera jugada de las blancas.");
     openChessGame(gid,true);
   }).catch(function(err){
@@ -2690,7 +2751,12 @@ function openChessGame(gid,goToBoard){
     applyChessData(g);
     if(wasOpen&&g.status==="playing")toast("⚔️ ¡Aceptaron tu desafío! A jugar.");
   },function(err){console.warn("chessGame",err);toast("📴 Se cortó la conexión de la partida.");});
-  if(goToBoard)showView("ajedrez");
+  if(goToBoard){
+    showView("ajedrez");
+    setTimeout(function(){
+      var b=$("board");if(b&&b.scrollIntoView)b.scrollIntoView({behavior:"smooth",block:"start"});
+    },80);
+  }
 }
 CP.sendChessMove=function(m,nota){
   if(!CP.ready||!CP.chessGameId)return;
@@ -2780,7 +2846,10 @@ function startListeners(){
       var justAccepted=prev&&prev.status==="open"&&g.status==="playing";
       var recentPlaying=!prev&&g.status==="playing"&&(Date.now()-(g.updatedAt||0))<120000
         &&(g.moves||[]).length===0;
-      if((justAccepted||recentPlaying)&&CP.chessGameId!==g.id&&!announcedPlaying[g.id]){
+      var alreadyVsRival=CP.chessGameId&&CP.chessData&&CP.chessData.status==="playing"
+        &&((CP.chessData.white===g.white&&CP.chessData.black===g.black)
+        ||(CP.chessData.white===g.black&&CP.chessData.black===g.white));
+      if((justAccepted||recentPlaying)&&CP.chessGameId!==g.id&&!announcedPlaying[g.id]&&!alreadyVsRival){
         announcedPlaying[g.id]=true;
         var rival=g.white===CP.uid?(g.blackName||"tu rival"):(g.whiteName||"tu rival");
         toast("⚔️ ¡"+rival+" aceptó el desafío! Entrando a la partida…");
