@@ -2063,7 +2063,7 @@ CP.browserNotify=function(title,body,tag){
 };
 
 /* ---------- Web Push (segundo plano / app cerrada) ----------
-   conecta-py-fix-2026-12-17g-push-segundo-plano
+   conecta-py-fix-2026-12-17h-push-activado
    Receptor listo: suscripcion Web Push guardada en users/{uid}.pushSub y
    token FCM en users/{uid}.fcmToken (cuando exista la clave VAPID de la
    consola de Firebase). Para que suene con la app CERRADA hace falta un
@@ -2072,6 +2072,7 @@ CP.browserNotify=function(title,body,tag){
    lo entrega. Una PWA cerrada no puede escuchar Firestore sola. */
 var CP_VAPID_PUBLIC="BNPK-bxk3gTUm4SULbWJjtNw34hA-v2896An00_VN2dkoOZsLYRID0h0LWZyDMR8ut8pF0JEXChVL0WSZfJM_pk";
 var CP_FCM_VAPID_KEY=""; /* <- pegar aca la clave de Firebase Console > Cloud Messaging > Certificados push web */
+var CP_PUSH_WORKER_URL="https://conecta-py-push.multiversodigital.workers.dev"; /* <- pegar aca la URL del Worker de Cloudflare (ej. https://conecta-py-push.xxx.workers.dev) cuando exista; vacio = todavia sin servidor de push */
 function urlB64ToUint8Array(b64){
   var pad="=".repeat((4-b64.length%4)%4);
   var raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));
@@ -2119,6 +2120,24 @@ CP.queuePush=function(toUid,title,body,kind){
       from:CP.uid,to:toUid,fromName:myName(),title:title,body:body,
       kind:kind||"message",createdAt:Date.now(),status:"pending"
     }).catch(function(){});
+    /* Servidor de push (Cloudflare Worker): si hay URL, el remitente lee
+       el pushSub del destinatario y le pide al Worker que entregue el
+       aviso firmado con VAPID, para que suene con la app cerrada. */
+    if(CP_PUSH_WORKER_URL&&CP.auth&&CP.auth.currentUser){
+      CP.db.collection("users").doc(toUid).get().then(function(snap){
+        var u=snap.exists?snap.data():null;
+        if(!u||!u.pushSub)return null;
+        return CP.auth.currentUser.getIdToken().then(function(idToken){
+          return fetch(CP_PUSH_WORKER_URL,{
+            method:"POST",
+            headers:{"Content-Type":"application/json",
+              "Authorization":"Bearer "+idToken},
+            body:JSON.stringify({subscription:u.pushSub,title:title,
+              body:body,kind:kind||"message"})
+          });
+        });
+      }).catch(function(){});
+    }
   }catch(e){}
 };
 /* kind: "message" | "request". Ambos suenan como mensaje (corto);
