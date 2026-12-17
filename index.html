@@ -459,6 +459,7 @@ textarea{resize:vertical;min-height:84px}
                 <button class="btn ghost" id="btnExitOnline" hidden>🤖 Volver a jugar contra la computadora</button>
               </div>
               <h3 style="margin-top:18px">♟️ Desafíos abiertos</h3>
+              <div class="row" style="margin-top:8px"><button class="btn small ghost" id="btnCleanChallenges" hidden>🗑️ Borrar todos los desafíos abiertos</button></div>
               <div id="challengesList" style="margin-top:10px"><p class="muted">Buscando desafíos…</p></div>
               <h3 style="margin-top:18px">🎮 Mis partidas online</h3>
               <div id="myGamesList" style="margin-top:10px"><p class="muted">Todavía no tenés partidas online.</p></div>
@@ -2118,7 +2119,7 @@ $("chatSelect").addEventListener("change",function(e){
 });
 
 /* ---------- Llamada de voz y videollamada (WebRTC + Firestore) ---------- */
-/* conecta-py-fix-2026-12-17b: llamadas en ambas direcciones, ajedrez auto-ingreso, video HD */
+/* conecta-py-fix-2026-12-17c-borrar-desafios: llamadas en ambas direcciones, ajedrez auto-ingreso, video HD */
 CP.startCall=function(){};
 var CALL=null,handledCalls={},ringCtx=null,ringInt=null,vibrateInt=null;
 function setCallButtons(on){
@@ -2598,6 +2599,16 @@ function cleanupGameOnce(gid){
   cleanedGames[gid]=true;
   CP.db.collection("chessGames").doc(gid).delete().catch(function(){});
 }
+/* conecta-py-fix-2026-12-17c-borrar-desafios: boton borrar desafios/partidas */
+function deleteChessGame(gid,label){
+  if(!confirm("🗑️ ¿Borrar "+label+"? No se puede deshacer."))return;
+  CP.db.collection("chessGames").doc(gid).delete().then(function(){
+    delete openGames[gid];delete myGames[gid];
+    if(CP.chessGameId===gid)CP.exitChess(false);
+    renderChallenges();
+    toast("🗑️ Borrado. Ya no aparece en la lista.");
+  }).catch(function(err){console.warn(err);toast("📴 No se pudo borrar. Probá de nuevo.");});
+}
 function renderChallenges(){
   var nowC=Date.now(),seenWhite={};
   var open=Object.keys(openGames).map(function(k){return openGames[k];})
@@ -2613,9 +2624,17 @@ function renderChallenges(){
       :open.length?open.map(function(g){
         return '<div class="person"><span class="avatar">♞</span><div class="info"><b>'+escHtml(g.whiteName||"Jugador")+'</b>'
           +'<div class="muted" style="font-size:14px">Desafío abierto · juega con blancas, vos con negras</div></div>'
-          +'<button class="btn small green" data-accept-game="'+escHtml(g.id)+'">⚔️ Aceptar desafío</button></div>';
+          +'<div class="acts"><button class="btn small green" data-accept-game="'+escHtml(g.id)+'">⚔️ Aceptar desafío</button>'
+          +'<button class="btn small ghost" data-delete-game="'+escHtml(g.id)+'" data-delete-label="el desafío de '+escHtml(g.whiteName||"Jugador")+'">🗑️ Borrar</button></div></div>';
       }).join(""):'<p class="muted">No hay desafíos abiertos. Creá uno y compartí la app para que alguien lo acepte.</p>';
     $$("#challengesList [data-accept-game]").forEach(function(b){b.addEventListener("click",function(){acceptChallenge(b.dataset.acceptGame);});});
+    $$("#challengesList [data-delete-game]").forEach(function(b){b.addEventListener("click",function(){deleteChessGame(b.dataset.deleteGame,b.dataset.deleteLabel||"este desafío");});});
+    var cleanBtn=$("btnCleanChallenges");
+    if(cleanBtn){
+      var allOpen=Object.keys(openGames).map(function(k){return openGames[k];}).filter(function(g){return g.status==="open";});
+      cleanBtn.hidden=!allOpen.length;
+      cleanBtn.textContent="🗑️ Borrar todos los desafíos abiertos ("+allOpen.length+")";
+    }
   }
   /* Deduplicar mis partidas: entre los mismos jugadores queda una sola
      (la de más jugadas / más nueva); las duplicadas sin jugadas se limpian. */
@@ -2650,15 +2669,25 @@ function renderChallenges(){
       return '<div class="person"><span class="avatar">♟️</span><div class="info"><b>Contra '+escHtml(rival)+'</b>'
         +'<div class="muted" style="font-size:14px">'+st+' · '+(g.moves?g.moves.length:0)+' jugada(s)</div></div>'
         +'<div class="acts"><button class="btn small" data-open-game="'+escHtml(g.id)+'">Abrir partida</button>'
-        +(g.status==="open"?'<button class="btn small ghost" data-cancel-game="'+escHtml(g.id)+'">Cancelar desafío</button>':"")
+        +(g.status==="open"?'<button class="btn small ghost" data-cancel-game="'+escHtml(g.id)+'">🗑️ Borrar desafío</button>'
+          :'<button class="btn small ghost" data-delete-my-game="'+escHtml(g.id)+'" data-delete-label="la partida contra '+escHtml(rival)+'">🗑️ Borrar</button>')
         +'</div></div>';
     }).join(""):'<p class="muted">Todavía no tenés partidas online.</p>';
     $$("#myGamesList [data-open-game]").forEach(function(b){b.addEventListener("click",function(){openChessGame(b.dataset.openGame,true);});});
-    $$("#myGamesList [data-cancel-game]").forEach(function(b){b.addEventListener("click",function(){
-      CP.db.collection("chessGames").doc(b.dataset.cancelGame).delete().then(function(){toast("♟️ Desafío cancelado.");});
-    });});
+    $$("#myGamesList [data-cancel-game]").forEach(function(b){b.addEventListener("click",function(){deleteChessGame(b.dataset.cancelGame,"este desafío abierto");});});
+    $$("#myGamesList [data-delete-my-game]").forEach(function(b){b.addEventListener("click",function(){deleteChessGame(b.dataset.deleteMyGame,b.dataset.deleteLabel||"esta partida");});});
   }
 }
+$("btnCleanChallenges").addEventListener("click",function(){
+  var allOpen=Object.keys(openGames).map(function(k){return openGames[k];}).filter(function(g){return g.status==="open";});
+  if(!allOpen.length){toast("♟️ No hay desafíos abiertos para borrar.");return;}
+  if(!confirm("🗑️ ¿Borrar los "+allOpen.length+" desafío(s) abierto(s)? No se puede deshacer."))return;
+  Promise.all(allOpen.map(function(g){return CP.db.collection("chessGames").doc(g.id).delete().catch(function(){});}))
+    .then(function(){
+      allOpen.forEach(function(g){delete openGames[g.id];delete myGames[g.id];if(CP.chessGameId===g.id)CP.exitChess(false);});
+      renderChallenges();toast("🗑️ Desafíos abiertos borrados.");
+    });
+});
 var creatingChallenge=false;
 $("btnCreateChallenge").addEventListener("click",function(){
   if(!CP.ready){toast("📴 Sin conexión: no se puede crear el desafío.");return;}
