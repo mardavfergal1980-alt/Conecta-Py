@@ -1858,12 +1858,19 @@ CP.saveProfile=function(announce){
     name:myName(),country:profile.country||"Paraguay",zone:profile.zone||"Central",
     city:profile.city||"",status:profile.status||"",
     photo:(profile.photo&&profile.photo.indexOf("data:")===0&&profile.photo.length<180000)?profile.photo:"",
-    online:$("pfOnline").checked,lastSeen:Date.now()
+    online:$("pfOnline").checked,showOnline:$("pfOnline").checked,lastSeen:Date.now()
   };
   CP.db.collection("users").doc(CP.uid).set(data,{merge:true}).catch(function(err){
     console.warn("saveProfile",err);
     if(announce)toast("📴 No se pudo guardar en el servidor. Revisá tu conexión.");
   });
+};
+CP.heartbeat=function(){
+  if(!CP.ready||!CP.uid)return;
+  var show=$("pfOnline").checked;
+  CP.db.collection("users").doc(CP.uid).set(
+    {online:show,showOnline:show,lastSeen:Date.now()},{merge:true}
+  ).catch(function(err){console.warn("heartbeat",err);});
 };
 function loadProfileThenStart(){
   CP.db.collection("users").doc(CP.uid).get().then(function(doc){
@@ -1875,25 +1882,37 @@ function loadProfileThenStart(){
       if(d.city){profile.city=d.city;$("pfCity").value=d.city;}
       if(d.status){profile.status=d.status;$("pfStatus").value=d.status;}
       if(d.photo&&!profile.photo)profile.photo=d.photo;
-      if(typeof d.online==="boolean")$("pfOnline").checked=d.online;
+      /* OJO: d.online es presencia, no preferencia: beforeunload lo dejaba en
+         false y al reabrir la persona quedaba invisible para siempre aunque
+         estuviera conectada (bug Abigail/Marcelo 2026-12-17). La preferencia
+         vive en localStorage; showOnline solo si ya lo escribio esta version. */
+      var pref=null;try{pref=localStorage.getItem("cpShowOnline");}catch(e){}
+      if(pref!==null)$("pfOnline").checked=(pref==="1");
+      else if(typeof d.showOnline==="boolean")$("pfOnline").checked=d.showOnline;
+      else $("pfOnline").checked=true;
       refreshProfileUI();
     }
   }).catch(function(err){console.warn("loadProfile",err);}).then(function(){
     profileLoaded=true;
     CP.saveProfile(false);
     clearInterval(heartbeat);
-    heartbeat=setInterval(function(){if(CP.ready)CP.saveProfile(false);},20000);
+    heartbeat=setInterval(function(){CP.heartbeat();},15000);
     startListeners();
     if(!profile.name)setTimeout(function(){toast("👤 Poné tu nombre en Perfil para que la gente te reconozca en línea.");},1200);
   });
 }
 $("pfOnline").addEventListener("change",function(){
+  try{localStorage.setItem("cpShowOnline",$("pfOnline").checked?"1":"0");}catch(e){}
   if(CP.ready){CP.saveProfile(false);toast($("pfOnline").checked?"🟢 Ahora te mostrás en línea.":"⚪ Ya no te mostrás en línea.");}
 });
-window.addEventListener("beforeunload",function(){
-  if(CP.ready&&CP.uid){try{CP.db.collection("users").doc(CP.uid).update({online:false,lastSeen:Date.now()});}catch(e){}}
+function markSeen(){if(CP.ready&&CP.uid){try{CP.db.collection("users").doc(CP.uid).set({lastSeen:Date.now()},{merge:true});}catch(e){}}}
+window.addEventListener("beforeunload",markSeen);
+window.addEventListener("pagehide",markSeen);
+document.addEventListener("visibilitychange",function(){
+  if(CP.ready){if(document.hidden)markSeen();else CP.heartbeat();}
 });
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&CP.ready)CP.saveProfile(false);});
+window.addEventListener("focus",function(){CP.heartbeat();});
+window.addEventListener("pageshow",function(){CP.heartbeat();});
 
 /* ---------- Gente en línea ---------- */
 CP.renderPeople=function(){
@@ -1901,15 +1920,31 @@ CP.renderPeople=function(){
   if(!list)return;
   if(!CP.ready){if(count)count.textContent="Sin conexión: no se puede ver la gente en línea.";list.innerHTML="";return;}
   var fc=$("filterCountry").value,fz=$("filterZone").value,now=Date.now();
-  var people=CP.users.filter(function(u){
-    return u.id!==CP.uid&&!CP.blockedIds.has(u.id)&&u.online!==false&&(now-(u.lastSeen||0))<65000
+  /* En linea: visto hace <3 min (en segundo plano el heartbeat se frena).
+     Reciente: visto en las ultimas 12 h, se muestra con "hace X".
+     showOnline es la preferencia; el viejo online=false era presencia
+     vencida y ocultaba gente conectada, por eso se ignora si no hay showOnline. */
+  var visible=CP.users.filter(function(u){
+    return u.id!==CP.uid&&!CP.blockedIds.has(u.id)&&u.showOnline!==false
+      &&(now-(u.lastSeen||0))<12*3600000
       &&(!fc||u.country===fc)&&(!fz||u.zone===fz);
-  }).sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));});
-  if(count)count.textContent=people.length?("🟢 "+people.length+" persona(s) en línea ahora"):"Nadie más en línea por ahora. Compartí la app para que se sume tu gente 📤";
-  list.innerHTML=people.map(function(u){
+  });
+  var people=visible.filter(function(u){return (now-(u.lastSeen||0))<180000;})
+    .sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));});
+  var recent=visible.filter(function(u){return (now-(u.lastSeen||0))>=180000;})
+    .sort(function(a,b){return (b.lastSeen||0)-(a.lastSeen||0);});
+  function ago(u){var m=Math.max(1,Math.round((now-(u.lastSeen||0))/60000));
+    return m<60?("hace "+m+" min"):("hace "+Math.round(m/60)+" h");}
+  if(count)count.textContent=people.length
+    ?("🟢 "+people.length+" persona(s) en línea ahora"+(recent.length?" · "+recent.length+" reciente(s)":""))
+    :(recent.length?("⚪ Nadie en línea ahora · "+recent.length+" persona(s) estuvieron hace poco")
+                   :"Nadie más en línea por ahora. Compartí la app para que se sume tu gente 📤");
+  var all=people.concat(recent);
+  list.innerHTML=all.map(function(u){
+    var isOn=(now-(u.lastSeen||0))<180000;
     var hasChat=CP.chats.some(function(c){return c.peerId===u.id;});
     return '<div class="person"><span class="avatar">'+peerAvatarHtml(u)+'</span>'
-      +'<div class="info"><b>'+escHtml(u.name||"Invitado")+'</b> <span class="badge">🟢 En línea</span>'
+      +'<div class="info"><b>'+escHtml(u.name||"Invitado")+'</b> <span class="badge">'+(isOn?"🟢 En línea":"⚪ "+ago(u))+'</span>'
       +'<div class="muted" style="font-size:14px">'+escHtml(placeText(u))+'</div>'
       +(u.status?'<div style="font-weight:700;margin-top:3px">'+escHtml(u.status)+'</div>':"")
       +'</div><div class="acts">'
@@ -2119,7 +2154,7 @@ $("chatSelect").addEventListener("change",function(e){
 });
 
 /* ---------- Llamada de voz y videollamada (WebRTC + Firestore) ---------- */
-/* conecta-py-fix-2026-12-17c-borrar-desafios: llamadas en ambas direcciones, ajedrez auto-ingreso, video HD */
+/* conecta-py-fix-2026-12-17d-presencia: online=false persistido ocultaba gente conectada */
 CP.startCall=function(){};
 var CALL=null,handledCalls={},ringCtx=null,ringInt=null,vibrateInt=null;
 function setCallButtons(on){
@@ -2814,12 +2849,12 @@ $("btnExitOnline").addEventListener("click",function(){CP.exitChess(true);newGam
 /* ---------- Listeners ---------- */
 function startListeners(){
   var db=CP.db;
-  db.collection("users").where("lastSeen",">",Date.now()-300000).limit(200)
+  db.collection("users").where("lastSeen",">",Date.now()-12*3600000).orderBy("lastSeen","desc").limit(200)
     .onSnapshot(function(snap){
       CP.users=snap.docs.map(function(d){var u=d.data();u.id=d.id;return u;});
       CP.renderPeople();
     },function(err){console.warn("users",err);});
-  setInterval(function(){if(CP.ready)CP.renderPeople();},15000);
+  setInterval(function(){if(CP.ready)CP.renderPeople();},30000);
 
   db.collection("blocks").where("from","==",CP.uid).onSnapshot(function(snap){
     CP.blockedIds=new Set(snap.docs.map(function(d){return d.data().to;}));
