@@ -2118,6 +2118,7 @@ $("chatSelect").addEventListener("change",function(e){
 });
 
 /* ---------- Llamada de voz y videollamada (WebRTC + Firestore) ---------- */
+/* conecta-py-fix-2026-12-17: llamadas en ambas direcciones, ajedrez auto-ingreso, video HD */
 CP.startCall=function(){};
 var CALL=null,handledCalls={},ringCtx=null,ringInt=null,vibrateInt=null;
 function setCallButtons(on){
@@ -2253,10 +2254,12 @@ function flushIce(){
   });
 }
 function createCallPeer(){
-  var pc=new RTCPeerConnection({iceServers:[
+  var pc=new RTCPeerConnection({iceCandidatePoolSize:10,iceServers:[
     {urls:"stun:stun.l.google.com:19302"},
     {urls:"stun:stun1.l.google.com:19302"},
-    {urls:"stun:stun2.l.google.com:19302"}
+    {urls:"stun:stun2.l.google.com:19302"},
+    {urls:"stun:stun3.l.google.com:19302"},
+    {urls:"stun:stun4.l.google.com:19302"}
   ]});
   CALL.pc=pc;CALL.remoteStream=new MediaStream();
   var rv=$("remoteVideo");rv.srcObject=CALL.remoteStream;rv.volume=1;
@@ -2304,13 +2307,20 @@ function createCallPeer(){
   };
   if(CALL.localStream){
     CALL.localStream.getTracks().forEach(function(track){
+      if(track.kind==="video"){try{track.contentHint="detail";}catch(e){}}
       var sender=pc.addTrack(track,CALL.localStream);
       try{
         var params=sender.getParameters();
-        if(params.encodings&&params.encodings.length){
-          params.encodings[0].maxBitrate=track.kind==="video"?2500000:64000;
-          sender.setParameters(params).catch(function(){});
+        if(!params.encodings||!params.encodings.length)params.encodings=[{}];
+        if(track.kind==="video"){
+          params.encodings[0].maxBitrate=4000000;
+          params.encodings[0].maxFramerate=30;
+          params.encodings[0].scaleResolutionDownBy=1;
+          params.degradationPreference="maintain-resolution";
+        }else{
+          params.encodings[0].maxBitrate=96000;
         }
+        sender.setParameters(params).catch(function(){});
       }catch(e){}
     });
   }
@@ -2382,9 +2392,25 @@ CP.startCall=function(type){
   var peerId=CP.activePeer,peer=userById(peerId);
   var peerName=(peer&&peer.name)||$("chatTitle").textContent;
   if(CP.blockedIds.has(peerId)){toast("🚫 Tenés bloqueada a esta persona.");return;}
-  if(peer&&(peer.online===false||(Date.now()-(peer.lastSeen||0))>65000)){
-    toast("⚪ "+peerName+" no está en línea ahora. Cuando aparezca en línea, llamala.");return;
+  /* La presencia se vence a los 65 s si la otra persona tiene la app en
+     segundo plano: eso NO debe impedir llamar (antes bloqueaba la llamada
+     en una dirección). Si el chat quedó con un uid viejo (la otra persona
+     reinstaló o cambió de navegador, el uid anónimo cambia) y hay una
+     persona en línea con el mismo nombre, llamamos a su uid actual. */
+  var peerStale=!peer||peer.online===false||(Date.now()-(peer.lastSeen||0))>65000;
+  if(peerStale){
+    var fresh=CP.users.filter(function(u){
+      return u.id!==peerId&&u.id!==CP.uid&&!CP.blockedIds.has(u.id)
+        &&u.online!==false&&(Date.now()-(u.lastSeen||0))<65000
+        &&String(u.name||"").trim().toLowerCase()===String(peerName||"").trim().toLowerCase();
+    });
+    if(fresh.length===1){
+      peer=fresh[0];peerId=peer.id;peerName=peer.name||peerName;
+      CP.activePeer=peerId;CP.activeChatId=chatIdFor(CP.uid,peerId);
+      peerStale=false;
+    }
   }
+  if(peerStale)toast("📞 Llamando a "+peerName+"… si no tiene la app abierta, puede tardar en sonar.");
   getCallMedia(type).then(function(stream){
     if(CALL){stream.getTracks().forEach(function(t){t.stop();});return;}
     var ref=CP.db.collection("calls").doc();
@@ -2402,7 +2428,7 @@ CP.startCall=function(type){
     CALL.timeoutInt=setTimeout(function(){
       if(CALL&&!CALL.accepted&&!CALL.connected)
         endCall("missed","📞 "+peerName+" no contestó. Probá de nuevo en un rato.");
-    },45000);
+    },60000);
     return CALL.pc.createOffer({offerToReceiveAudio:true,offerToReceiveVideo:type==="video"})
       .then(function(offer){return CALL.pc.setLocalDescription(offer).then(function(){return offer;});})
       .then(function(offer){
@@ -2438,7 +2464,7 @@ function showIncomingCall(d){
   startRing(true);
   CALL.timeoutInt=setTimeout(function(){
     if(CALL&&!CALL.accepted){cleanupCall();toast("📞 Llamada perdida de "+(d.callerName||"una persona")+".");}
-  },50000);
+  },65000);
   toast(label+" de "+CALL.peerName);
 }
 function acceptIncomingCall(){
@@ -2476,27 +2502,43 @@ function rejectIncomingCall(){
   cleanupCall();
   toast("📞 Llamada rechazada.");
 }
+function handleRingingDocs(docs){
+  var now=Date.now();
+  var ringing=docs.map(function(doc){var d=doc.data();d.id=doc.id;return d;})
+    .filter(function(d){
+      return d.status==="ringing"&&(now-(d.createdAt||0))<75000
+        &&!handledCalls[d.id]&&!CP.blockedIds.has(d.caller);
+    })
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  if(!ringing.length)return;
+  var incoming=ringing[0];
+  if(CALL){
+    if(CALL.id!==incoming.id){
+      handledCalls[incoming.id]=true;
+      CP.db.collection("calls").doc(incoming.id)
+        .update({status:"rejected",reason:"busy",endedBy:CP.uid,updatedAt:Date.now()}).catch(function(){});
+    }
+    return;
+  }
+  showIncomingCall(incoming);
+}
+function pollIncomingCalls(){
+  if(!CP.ready||!CP.uid||CALL)return;
+  CP.db.collection("calls").where("callee","==",CP.uid).get()
+    .then(function(snap){handleRingingDocs(snap.docs);})
+    .catch(function(err){console.warn("poll calls",err);});
+}
 function watchIncomingCalls(){
   CP.db.collection("calls").where("callee","==",CP.uid).onSnapshot(function(snap){
-    var now=Date.now();
-    var ringing=snap.docs.map(function(doc){var d=doc.data();d.id=doc.id;return d;})
-      .filter(function(d){
-        return d.status==="ringing"&&(now-(d.createdAt||0))<60000
-          &&!handledCalls[d.id]&&!CP.blockedIds.has(d.caller);
-      })
-      .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
-    if(!ringing.length)return;
-    var incoming=ringing[0];
-    if(CALL){
-      if(CALL.id!==incoming.id){
-        handledCalls[incoming.id]=true;
-        CP.db.collection("calls").doc(incoming.id)
-          .update({status:"rejected",reason:"busy",endedBy:CP.uid,updatedAt:Date.now()}).catch(function(){});
-      }
-      return;
-    }
-    showIncomingCall(incoming);
+    handleRingingDocs(snap.docs);
   },function(err){console.warn("incoming calls",err);});
+  /* Respaldo: en celulares el listener se duerme con la app en segundo
+     plano y la llamada entrante nunca suena. Revisamos cada 12 s y al
+     volver a la app. */
+  setInterval(pollIncomingCalls,12000);
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden)pollIncomingCalls();
+  });
 }
 $("btnCallAudio").addEventListener("click",function(){CP.startCall("audio");});
 $("btnCallVideo").addEventListener("click",function(){CP.startCall("video");});
@@ -2726,8 +2768,25 @@ function startListeners(){
     snap.docs.forEach(function(d){var g=d.data();g.id=d.id;openGames[d.id]=g;});
     renderChallenges();
   },function(err){console.warn("openGames",err);});
+  var announcedPlaying={};
   function mineSnap(snap){
-    snap.docs.forEach(function(d){var g=d.data();g.id=d.id;myGames[d.id]=g;});
+    snap.docs.forEach(function(d){
+      var g=d.data();g.id=d.id;
+      var prev=myGames[d.id];
+      myGames[d.id]=g;
+      /* Si mi desafío estaba abierto y lo aceptaron, entro directo a jugar
+         aunque esté en otra pestaña o haya salido del tablero. Antes el
+         creador nunca ingresaba y el que aceptaba quedaba esperando. */
+      var justAccepted=prev&&prev.status==="open"&&g.status==="playing";
+      var recentPlaying=!prev&&g.status==="playing"&&(Date.now()-(g.updatedAt||0))<120000
+        &&(g.moves||[]).length===0;
+      if((justAccepted||recentPlaying)&&CP.chessGameId!==g.id&&!announcedPlaying[g.id]){
+        announcedPlaying[g.id]=true;
+        var rival=g.white===CP.uid?(g.blackName||"tu rival"):(g.whiteName||"tu rival");
+        toast("⚔️ ¡"+rival+" aceptó el desafío! Entrando a la partida…");
+        openChessGame(g.id,true);
+      }
+    });
     renderChallenges();
   }
   db.collection("chessGames").where("white","==",CP.uid).onSnapshot(mineSnap,function(err){console.warn(err);});
