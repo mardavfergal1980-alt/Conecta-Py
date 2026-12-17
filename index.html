@@ -239,6 +239,25 @@ textarea{resize:vertical;min-height:84px}
 .piece-w{color:#fff;text-shadow:0 1px 0 #555,0 0 4px rgba(0,0,0,.65),1px 1px 2px rgba(0,0,0,.6)}
 .piece-b{color:#151515;text-shadow:0 1px 0 rgba(255,255,255,.35)}
 .chess-status{font-family:"Baloo 2",sans-serif;font-size:21px;font-weight:800;text-align:center;padding:10px 6px 2px}
+/* conecta-py-fix-2026-12-17f-ajedrez-video: nombres + videollamada en partida */
+#chessVs{display:none;text-align:center;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:20px;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;box-shadow:var(--shadow)}
+#chessVs.show{display:block}
+#chessVs .vs-sub{font-family:"Nunito",sans-serif;font-size:13.5px;color:var(--muted);font-weight:800;margin-top:2px}
+#btnChessVideo{margin-top:8px}
+#chessCallBox{position:fixed;right:10px;bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:168px;z-index:115;background:#0b1020;color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:18px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.5);display:none;touch-action:none}
+#chessCallBox.show{display:block}
+#chessCallHead{padding:7px 10px;font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:move;background:rgba(255,255,255,.08)}
+#chessCallStage{position:relative;height:150px;background:#1a2340}
+#chessRemoteVideo{width:100%;height:100%;object-fit:cover;display:block}
+#chessLocalVideo{position:absolute;right:6px;bottom:6px;width:44px;height:60px;object-fit:cover;border-radius:10px;border:1.5px solid #fff;background:#000}
+#chessLocalVideo.mirror{transform:scaleX(-1)}
+#chessCallStatus{padding:6px 10px 0;font-size:12.5px;font-weight:800;color:#dbe4ff;min-height:18px}
+#chessCallBtns{display:flex;justify-content:center;gap:8px;padding:8px}
+#chessCallBtns button{width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;font-size:19px;display:grid;place-items:center}
+#chessCallBtns button.off{background:var(--red)}
+#chessCallBtns button.hangup{background:linear-gradient(135deg,var(--red),#f0552f);border-color:transparent}
+#chessCallBtns button.accept{background:linear-gradient(135deg,#128c4a,var(--green));border-color:transparent;animation:ringpulse 1.1s infinite}
+@media(max-width:380px){#chessCallBox{width:148px}#chessCallStage{height:132px}}
 .captured{font-size:24px;min-height:32px;line-height:1.25;letter-spacing:1px}
 .move-list{max-height:170px;overflow-y:auto;font-weight:700;font-size:14.5px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
@@ -427,6 +446,7 @@ textarea{resize:vertical;min-height:84px}
       <div class="scroll">
         <div class="chess-layout">
           <div>
+            <div id="chessVs" aria-live="polite"><div id="chessVsNames">⚪ … vs ⚫ …</div><div class="vs-sub" id="chessVsSub"></div><button class="btn small green" id="btnChessVideo" hidden>🎥 Verse y hablar</button></div>
             <div class="captured" id="capturedByMe" aria-label="Piezas que capturaste"></div>
             <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Tablero de ajedrez"></div></div>
             <div class="captured" id="capturedByCpu" aria-label="Piezas que te capturaron"></div>
@@ -608,6 +628,23 @@ textarea{resize:vertical;min-height:84px}
     <button class="call-ctl" id="btnCamCall"><span class="cbtn">🎥</span><span id="camLabel">Cámara</span></button>
     <button class="call-ctl" id="btnFlipCall"><span class="cbtn">🔄</span>Cambiar</button>
     <button class="call-ctl hangup" id="btnHangupCall"><span class="cbtn">📞</span>Colgar</button>
+  </div>
+</div>
+
+<!-- Videollamada chiquita dentro de la partida de ajedrez -->
+<div id="chessCallBox" role="dialog" aria-label="Videollamada de la partida">
+  <div id="chessCallHead">🎥 Partida</div>
+  <div id="chessCallStage">
+    <video id="chessRemoteVideo" autoplay playsinline></video>
+    <video id="chessLocalVideo" autoplay muted playsinline hidden></video>
+  </div>
+  <div id="chessCallStatus">Conectando…</div>
+  <div id="chessCallBtns">
+    <button id="btnChessMute" title="Silenciar / activar micrófono">🎤</button>
+    <button id="btnChessCam" title="Apagar / encender cámara">🎥</button>
+    <button id="btnChessReject" class="hangup" title="Rechazar" hidden>📞</button>
+    <button id="btnChessAccept" class="accept" title="Aceptar verse y hablar" hidden>📞</button>
+    <button id="btnChessHangup" class="hangup" title="Colgar">📞</button>
   </div>
 </div>
 
@@ -2336,10 +2373,29 @@ function getCallMedia(type){
 function setCallStatus(text,sub){
   $("callStatus").textContent=text;
   if(sub!==undefined)$("callCenterSub").textContent=sub;
+  var cs=$("chessCallStatus");if(cs)cs.textContent=text;
 }
 function refreshCallUI(){
   if(!CALL)return;
   var incoming=CALL.role==="callee"&&!CALL.accepted;
+  if(CALL.context==="chess"){
+    $("callOverlay").classList.remove("show");
+    $("chessCallBox").classList.add("show");
+    $("chessCallHead").textContent="🎥 "+(CALL.peerName||"Rival");
+    $("btnChessAccept").hidden=!incoming;
+    $("btnChessReject").hidden=!incoming;
+    $("btnChessHangup").hidden=incoming;
+    $("btnChessMute").style.display=incoming?"none":"grid";
+    $("btnChessCam").style.display=incoming?"none":"grid";
+    var clv=$("chessLocalVideo");
+    clv.hidden=!(CALL.localStream&&!CALL.camOff);
+    clv.classList.toggle("mirror",CALL.facing==="user");
+    var mb=$("btnChessMute"),cb=$("btnChessCam");
+    mb.classList.toggle("off",!!CALL.muted);mb.textContent=CALL.muted?"🔇":"🎤";
+    cb.classList.toggle("off",!!CALL.camOff);cb.textContent=CALL.camOff?"🚫":"🎥";
+    return;
+  }
+  $("chessCallBox").classList.remove("show");
   $("callOverlay").classList.add("show");
   $("callName").textContent=CALL.peerName||"Persona";
   $("callCenterName").textContent=CALL.peerName||"Persona";
@@ -2400,6 +2456,10 @@ function cleanupCall(){
   if(c.localStream)c.localStream.getTracks().forEach(function(t){t.stop();});
   var rv=$("remoteVideo"),lv=$("localVideo");
   rv.pause();rv.srcObject=null;lv.pause();lv.srcObject=null;
+  var crv=$("chessRemoteVideo"),clv=$("chessLocalVideo");
+  if(crv){crv.pause();crv.srcObject=null;}
+  if(clv){clv.pause();clv.srcObject=null;clv.hidden=true;}
+  $("chessCallBox").classList.remove("show");
   $("callOverlay").classList.remove("show");
   $("callTimer").textContent="0:00";
 }
@@ -2433,12 +2493,14 @@ function createCallPeer(){
   ]});
   CALL.pc=pc;CALL.remoteStream=new MediaStream();
   var rv=$("remoteVideo");rv.srcObject=CALL.remoteStream;rv.volume=1;
+  var crv=$("chessRemoteVideo");if(crv){crv.srcObject=CALL.remoteStream;crv.volume=1;}
   pc.ontrack=function(ev){
     ev.streams[0].getTracks().forEach(function(t){
       if(!CALL.remoteStream.getTracks().some(function(x){return x.id===t.id;}))CALL.remoteStream.addTrack(t);
     });
     rv.volume=1;
     rv.play().catch(function(){});
+    var crv2=$("chessRemoteVideo");if(crv2){crv2.volume=1;crv2.play().catch(function(){});}
     if(ev.track.kind==="video"){
       ev.track.onunmute=function(){if(CALL){CALL.remoteVideoLive=true;refreshCallUI();}};
       if(!ev.track.muted){CALL.remoteVideoLive=true;refreshCallUI();}
@@ -2460,10 +2522,13 @@ function createCallPeer(){
         CALL.connected=true;CALL.startedAt=Date.now();
         if(CALL.timeoutInt)clearTimeout(CALL.timeoutInt);
         CALL.timerInt=setInterval(function(){
-          if(CALL)$("callTimer").textContent=fmtDur((Date.now()-CALL.startedAt)/1000);
+          if(!CALL)return;
+          var d=fmtDur((Date.now()-CALL.startedAt)/1000);
+          $("callTimer").textContent=d;
+          if(CALL.context==="chess")$("chessCallStatus").textContent="🎥 En partida · "+d;
         },500);
       }
-      setCallStatus(CALL.type==="video"?"🎥 Videollamada en curso":"📞 Llamada en curso","En llamada");
+      setCallStatus(CALL.context==="chess"?"🎥 Verse y hablar: en curso":(CALL.type==="video"?"🎥 Videollamada en curso":"📞 Llamada en curso"),"En llamada");
       refreshCallUI();
     }else if(st==="disconnected"){
       setCallStatus("📴 Conexión débil… tratando de recuperar","Conexión débil…");
@@ -2514,6 +2579,8 @@ function attachLocalVideo(){
   var lv=$("localVideo");
   lv.srcObject=CALL.localStream;lv.muted=true;
   lv.play().catch(function(){});
+  var clv=$("chessLocalVideo");
+  if(clv){clv.srcObject=CALL.localStream;clv.muted=true;clv.play().catch(function(){});}
   refreshCallUI();
 }
 function listenCallDoc(){
@@ -2554,13 +2621,14 @@ function listenCallCandidates(){
     });
   },function(err){console.warn("call candidates",err);});
 }
-CP.startCall=function(type){
+CP.startCall=function(type,opts){
+  opts=opts||{};
   if(CALL){toast("📞 Ya estás en una llamada.");return;}
   if(!CP.ready){toast("📴 Sin conexión: no se puede llamar. Revisá tu internet.");return;}
-  if(!CP.activePeer){toast("💬 Primero abrí el chat con la persona y después tocá 📞 o 🎥.");return;}
+  if(!opts.peerId&&!CP.activePeer){toast("💬 Primero abrí el chat con la persona y después tocá 📞 o 🎥.");return;}
   if(typeof RTCPeerConnection==="undefined"){toast("📞 Este navegador no soporta llamadas. Probá en Chrome o Safari actualizado.");return;}
-  var peerId=CP.activePeer,peer=userById(peerId);
-  var peerName=(peer&&peer.name)||$("chatTitle").textContent;
+  var peerId=opts.peerId||CP.activePeer,peer=userById(peerId);
+  var peerName=opts.peerName||(peer&&peer.name)||$("chatTitle").textContent;
   if(CP.blockedIds.has(peerId)){toast("🚫 Tenés bloqueada a esta persona.");return;}
   /* La presencia se vence a los 65 s si la otra persona tiene la app en
      segundo plano: eso NO debe impedir llamar (antes bloqueaba la llamada
@@ -2574,7 +2642,7 @@ CP.startCall=function(type){
         &&u.online!==false&&(Date.now()-(u.lastSeen||0))<65000
         &&String(u.name||"").trim().toLowerCase()===String(peerName||"").trim().toLowerCase();
     });
-    if(fresh.length===1){
+    if(fresh.length===1&&!opts.peerId){
       peer=fresh[0];peerId=peer.id;peerName=peer.name||peerName;
       CP.activePeer=peerId;CP.activeChatId=chatIdFor(CP.uid,peerId);
       peerStale=false;
@@ -2588,10 +2656,11 @@ CP.startCall=function(type){
       id:ref.id,ref:ref,role:"caller",type:type,peerId:peerId,peerName:peerName,
       peerPhoto:(peer&&peer.photo)||"",localStream:stream,pc:null,remoteStream:null,
       pendingIce:[],remoteSet:false,accepted:false,connected:false,ending:false,
-      muted:false,camOff:false,facing:"user",remoteVideoLive:false,startedAt:0
+      muted:false,camOff:false,facing:"user",remoteVideoLive:false,startedAt:0,
+      context:opts.context||"chat",chessGameId:opts.chessGameId||""
     };
     refreshCallUI();attachLocalVideo();
-    setCallStatus(type==="video"?"🎥 Llamando por video…":"📞 Llamando…","Llamando a "+peerName+"…");
+    setCallStatus(opts.context==="chess"?"🎥 Esperando que acepte verse…":(type==="video"?"🎥 Llamando por video…":"📞 Llamando…"),"Llamando a "+peerName+"…");
     createCallPeer();
     listenCallDoc();listenCallCandidates();
     startRing(false);
@@ -2605,7 +2674,8 @@ CP.startCall=function(type){
         return ref.set({
           caller:CP.uid,callee:peerId,callerName:myName(),calleeName:peerName,
           callerPhoto:(profile.photo&&profile.photo.indexOf("data:")===0&&profile.photo.length<60000)?profile.photo:"",
-          type:type,status:"ringing",chatId:CP.activeChatId||"",
+          type:type,status:"ringing",chatId:opts.context==="chess"?"":(CP.activeChatId||""),
+          context:opts.context||"chat",chessGameId:opts.chessGameId||"",
           offer:{type:offer.type,sdp:offer.sdp},createdAt:Date.now(),updatedAt:Date.now()
         });
       });
@@ -2625,10 +2695,13 @@ function showIncomingCall(d){
     peerId:d.caller,peerName:d.callerName||"Persona",peerPhoto:d.callerPhoto||"",
     offer:d.offer,localStream:null,pc:null,remoteStream:null,
     pendingIce:[],remoteSet:false,accepted:false,connected:false,ending:false,
-    muted:false,camOff:false,facing:"user",remoteVideoLive:false,startedAt:0
+    muted:false,camOff:false,facing:"user",remoteVideoLive:false,startedAt:0,
+    context:d.context==="chess"?"chess":"chat",chessGameId:d.chessGameId||""
   };
+  if(CALL.context==="chess"&&CALL.chessGameId&&CP.chessGameId!==CALL.chessGameId)
+    openChessGame(CALL.chessGameId,true);
   refreshCallUI();
-  var label=CALL.type==="video"?"🎥 Videollamada entrante":"📞 Llamada de voz entrante";
+  var label=CALL.context==="chess"?"🎥 Tu rival quiere verse y hablar":(CALL.type==="video"?"🎥 Videollamada entrante":"📞 Llamada de voz entrante");
   setCallStatus(label,label);
   listenCallDoc();
   startRing(true);
@@ -2767,6 +2840,56 @@ $("btnFlipCall").addEventListener("click",function(){
   });
 });
 
+/* Botones de la videollamada chiquita de ajedrez (reusa CALL/WebRTC) */
+$("btnChessAccept").addEventListener("click",acceptIncomingCall);
+$("btnChessReject").addEventListener("click",rejectIncomingCall);
+$("btnChessHangup").addEventListener("click",function(){
+  if(!CALL)return;
+  if(CALL.role==="callee"&&!CALL.accepted){rejectIncomingCall();return;}
+  endCall("ended","🎥 Videollamada de la partida terminada.");
+});
+$("btnChessMute").addEventListener("click",function(){
+  if(!CALL||!CALL.localStream)return;
+  CALL.muted=!CALL.muted;
+  CALL.localStream.getAudioTracks().forEach(function(t){t.enabled=!CALL.muted;});
+  refreshCallUI();
+});
+$("btnChessCam").addEventListener("click",function(){
+  if(!CALL||!CALL.localStream)return;
+  CALL.camOff=!CALL.camOff;
+  CALL.localStream.getVideoTracks().forEach(function(t){t.enabled=!CALL.camOff;});
+  refreshCallUI();
+});
+(function(){ /* cuadrito arrastrable para no tapar el tablero */
+  var box=$("chessCallBox"),head=$("chessCallHead"),drag=null;
+  head.addEventListener("pointerdown",function(e){
+    var r=box.getBoundingClientRect();
+    drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+    box.style.left=r.left+"px";box.style.top=r.top+"px";
+    box.style.right="auto";box.style.bottom="auto";
+    try{head.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  head.addEventListener("pointermove",function(e){
+    if(!drag)return;
+    var x=Math.min(Math.max(4,e.clientX-drag.dx),window.innerWidth-box.offsetWidth-4);
+    var y=Math.min(Math.max(4,e.clientY-drag.dy),window.innerHeight-box.offsetHeight-4);
+    box.style.left=x+"px";box.style.top=y+"px";
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    head.addEventListener(ev,function(){drag=null;});
+  });
+})();
+function startChessVideo(){
+  var g=CP.chessData;
+  if(!g||g.status!=="playing"){toast("♟️ Primero tiene que aceptarse el desafío para verse y hablar.");return;}
+  if(CALL){toast("🎥 Ya están en videollamada.");return;}
+  var peerId=g.white===CP.uid?g.black:g.white;
+  var peerName=g.white===CP.uid?(g.blackName||"tu rival"):(g.whiteName||"tu rival");
+  if(!peerId){toast("⏳ Todavía no hay rival en esta partida.");return;}
+  CP.startCall("video",{peerId:peerId,peerName:peerName,context:"chess",chessGameId:CP.chessGameId});
+}
+$("btnChessVideo").addEventListener("click",startChessVideo);
+
 /* ---------- Ajedrez online ---------- */
 var cleanedGames={};
 function cleanupGameOnce(gid){
@@ -2797,8 +2920,8 @@ function renderChallenges(){
   if(box){
     box.innerHTML=!CP.ready?'<p class="muted">Sin conexión: los desafíos online no están disponibles.</p>'
       :open.length?open.map(function(g){
-        return '<div class="person"><span class="avatar">♞</span><div class="info"><b>'+escHtml(g.whiteName||"Jugador")+'</b>'
-          +'<div class="muted" style="font-size:14px">Desafío abierto · juega con blancas, vos con negras</div></div>'
+        return '<div class="person"><span class="avatar">♞</span><div class="info"><b>⚪ '+escHtml(g.whiteName||"Jugador")+' vs ⚫ esperando rival</b>'
+          +'<div class="muted" style="font-size:14px">Desafío de '+escHtml(g.whiteName||"Jugador")+' · juega con blancas, si aceptás jugás con negras</div></div>'
           +'<div class="acts"><button class="btn small green" data-accept-game="'+escHtml(g.id)+'">⚔️ Aceptar desafío</button>'
           +'<button class="btn small ghost" data-delete-game="'+escHtml(g.id)+'" data-delete-label="el desafío de '+escHtml(g.whiteName||"Jugador")+'">🗑️ Borrar</button></div></div>';
       }).join(""):'<p class="muted">No hay desafíos abiertos. Creá uno y compartí la app para que alguien lo acepte.</p>';
@@ -2841,7 +2964,7 @@ function renderChallenges(){
     mbox.innerHTML=mine.length?mine.map(function(g){
       var rival=g.white===CP.uid?(g.blackName||"esperando rival"):(g.whiteName||"rival");
       var st=g.status==="open"?"⏳ Esperando rival":g.status==="finished"?"🏁 Terminada":"🎮 En juego";
-      return '<div class="person"><span class="avatar">♟️</span><div class="info"><b>Contra '+escHtml(rival)+'</b>'
+      return '<div class="person"><span class="avatar">♟️</span><div class="info"><b>⚪ '+escHtml(g.whiteName||"Jugador")+' vs ⚫ '+escHtml(g.blackName||"esperando rival")+'</b>'
         +'<div class="muted" style="font-size:14px">'+st+' · '+(g.moves?g.moves.length:0)+' jugada(s)</div></div>'
         +'<div class="acts"><button class="btn small" data-open-game="'+escHtml(g.id)+'">Abrir partida</button>'
         +(g.status==="open"?'<button class="btn small ghost" data-cancel-game="'+escHtml(g.id)+'">🗑️ Borrar desafío</button>'
@@ -2937,11 +3060,20 @@ function applyChessData(g){
   CP.applyingRemote=false;
   renderBoard();
   var rival=playerColor==="w"?(g.blackName||"rival"):(g.whiteName||"rival");
+  var vs=$("chessVs");
+  if(vs){
+    vs.classList.add("show");
+    $("chessVsNames").textContent="⚪ "+(g.whiteName||"Jugador")+" vs ⚫ "+(g.blackName||"esperando rival");
+    $("chessVsSub").textContent=g.status==="open"?"Desafío abierto: esperando que alguien acepte"
+      :g.status==="finished"?"Partida terminada"
+      :"Jugás con "+(playerColor==="w"?"blancas":"negras")+" · "+(game.turn===playerColor?"tu turno":"turno de "+rival);
+    $("btnChessVideo").hidden=g.status!=="playing";
+  }
   var st=$("onlineChessStatus");
   if(st){
     st.textContent=g.status==="open"?"⏳ Tu desafío está abierto. Esperando que alguien lo acepte…"
       :g.status==="finished"?"🏁 Partida online terminada contra "+rival+"."
-      :"⚔️ Partida online contra "+rival+" · jugás con "+(playerColor==="w"?"blancas":"negras")+" · "+(game.turn===playerColor?"tu turno":"turno de tu rival");
+      :"⚔️ ⚪ "+(g.whiteName||"Jugador")+" vs ⚫ "+(g.blackName||"rival")+" · jugás con "+(playerColor==="w"?"blancas":"negras")+" · "+(game.turn===playerColor?"tu turno":"turno de tu rival");
   }
   $("btnExitOnline").hidden=false;
 }
@@ -2978,6 +3110,8 @@ CP.resignChess=function(){
   }).catch(function(){});
 };
 CP.exitChess=function(announce){
+  if(CALL&&CALL.context==="chess")endCall("ended",null);
+  var vs=$("chessVs");if(vs)vs.classList.remove("show");
   CP.chessGameId=null;CP.chessData=null;
   if(unsubChess){unsubChess();unsubChess=null;}
   $("btnExitOnline").hidden=true;
