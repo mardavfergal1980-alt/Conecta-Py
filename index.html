@@ -240,24 +240,29 @@ textarea{resize:vertical;min-height:84px}
 .piece-b{color:#151515;text-shadow:0 1px 0 rgba(255,255,255,.35)}
 .chess-status{font-family:"Baloo 2",sans-serif;font-size:21px;font-weight:800;text-align:center;padding:10px 6px 2px}
 /* conecta-py-fix-2026-12-17f-ajedrez-video: nombres + videollamada en partida */
+/* conecta-py-fix-2026-12-17i-video-chiquito-arrastrable */
 #chessVs{display:none;text-align:center;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:20px;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;box-shadow:var(--shadow)}
 #chessVs.show{display:block}
 #chessVs .vs-sub{font-family:"Nunito",sans-serif;font-size:13.5px;color:var(--muted);font-weight:800;margin-top:2px}
 #btnChessVideo{margin-top:8px}
-#chessCallBox{position:fixed;right:10px;bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:168px;z-index:115;background:#0b1020;color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:18px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.5);display:none;touch-action:none}
+#chessCallBox{position:fixed;right:8px;bottom:calc(88px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(36vw,150px);min-width:128px;z-index:115;background:#0b1020;color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:16px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5);display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #chessCallBox.show{display:block}
-#chessCallHead{padding:7px 10px;font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:move;background:rgba(255,255,255,.08)}
-#chessCallStage{position:relative;height:150px;background:#1a2340}
-#chessRemoteVideo{width:100%;height:100%;object-fit:cover;display:block}
-#chessLocalVideo{position:absolute;right:6px;bottom:6px;width:44px;height:60px;object-fit:cover;border-radius:10px;border:1.5px solid #fff;background:#000}
+#chessCallHead{display:flex;align-items:center;gap:4px;padding:5px 6px 5px 9px;font-weight:900;font-size:12.5px;cursor:move;background:rgba(255,255,255,.10);touch-action:none}
+#chessCallHeadName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#btnChessMin{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:900;display:grid;place-items:center;padding:0}
+#chessCallBox.mini #chessCallStage,#chessCallBox.mini #chessCallStatus,#chessCallBox.mini #chessCallBtns{display:none}
+#chessCallStage{position:relative;height:112px;background:#1a2340;cursor:move;touch-action:none}
+#chessRemoteVideo{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+#chessLocalVideo{position:absolute;right:5px;bottom:5px;width:34px;height:46px;pointer-events:none;object-fit:cover;border-radius:10px;border:1.5px solid #fff;background:#000}
 #chessLocalVideo.mirror{transform:scaleX(-1)}
-#chessCallStatus{padding:6px 10px 0;font-size:12.5px;font-weight:800;color:#dbe4ff;min-height:18px}
-#chessCallBtns{display:flex;justify-content:center;gap:8px;padding:8px}
-#chessCallBtns button{width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;font-size:19px;display:grid;place-items:center}
+#chessCallStatus{padding:4px 8px 0;font-size:11.5px;font-weight:800;color:#dbe4ff;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chessCallBtns{display:flex;justify-content:center;gap:7px;padding:6px 6px 8px}
+#chessCallBtns button[hidden]{display:none!important}
+#chessCallBtns button{flex:none;width:37px;height:37px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;font-size:17px;display:grid;place-items:center;padding:0}
 #chessCallBtns button.off{background:var(--red)}
 #chessCallBtns button.hangup{background:linear-gradient(135deg,var(--red),#f0552f);border-color:transparent}
 #chessCallBtns button.accept{background:linear-gradient(135deg,#128c4a,var(--green));border-color:transparent;animation:ringpulse 1.1s infinite}
-@media(max-width:380px){#chessCallBox{width:148px}#chessCallStage{height:132px}}
+@media(max-width:380px){#chessCallBox{width:min(38vw,140px)}#chessCallStage{height:102px}#chessCallBtns button{width:35px;height:35px}}
 .captured{font-size:24px;min-height:32px;line-height:1.25;letter-spacing:1px}
 .move-list{max-height:170px;overflow-y:auto;font-weight:700;font-size:14.5px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
@@ -633,7 +638,7 @@ textarea{resize:vertical;min-height:84px}
 
 <!-- Videollamada chiquita dentro de la partida de ajedrez -->
 <div id="chessCallBox" role="dialog" aria-label="Videollamada de la partida">
-  <div id="chessCallHead">🎥 Partida</div>
+  <div id="chessCallHead"><span id="chessCallHeadName">🎥 Partida</span><button id="btnChessMin" type="button" title="Achicar / agrandar" aria-label="Achicar o agrandar la videollamada">–</button></div>
   <div id="chessCallStage">
     <video id="chessRemoteVideo" autoplay playsinline></video>
     <video id="chessLocalVideo" autoplay muted playsinline hidden></video>
@@ -2463,7 +2468,7 @@ function refreshCallUI(){
   if(CALL.context==="chess"){
     $("callOverlay").classList.remove("show");
     $("chessCallBox").classList.add("show");
-    $("chessCallHead").textContent="🎥 "+(CALL.peerName||"Rival");
+    $("chessCallHeadName").textContent="🎥 "+(CALL.peerName||"Rival");if(incoming)$("chessCallBox").classList.remove("mini");restoreChessCallPos();
     $("btnChessAccept").hidden=!incoming;
     $("btnChessReject").hidden=!incoming;
     $("btnChessHangup").hidden=incoming;
@@ -2944,23 +2949,62 @@ $("btnChessCam").addEventListener("click",function(){
   CALL.localStream.getVideoTracks().forEach(function(t){t.enabled=!CALL.camOff;});
   refreshCallUI();
 });
-(function(){ /* cuadrito arrastrable para no tapar el tablero */
-  var box=$("chessCallBox"),head=$("chessCallHead"),drag=null;
-  head.addEventListener("pointerdown",function(e){
+(function(){ /* cuadrito chiquito arrastrable con el dedo para no tapar el tablero */
+  var box=$("chessCallBox"),drag=null;
+  function clampPos(x,y){
+    return [Math.min(Math.max(4,x),Math.max(4,window.innerWidth-box.offsetWidth-4)),
+            Math.min(Math.max(4,y),Math.max(4,window.innerHeight-box.offsetHeight-4))];
+  }
+  window.restoreChessCallPos=function(){
+    try{
+      var pos=JSON.parse(localStorage.getItem("cpChessCallPos")||"null");
+      if(!pos||typeof pos.x!=="number"||typeof pos.y!=="number")return;
+      var c=clampPos(pos.x,pos.y);
+      box.style.left=c[0]+"px";box.style.top=c[1]+"px";
+      box.style.right="auto";box.style.bottom="auto";
+    }catch(e){}
+  };
+  function startDrag(e){
+    if(e.target.closest("button"))return;
     var r=box.getBoundingClientRect();
-    drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+    drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};
     box.style.left=r.left+"px";box.style.top=r.top+"px";
     box.style.right="auto";box.style.bottom="auto";
-    try{head.setPointerCapture(e.pointerId);}catch(err){}
+    try{box.setPointerCapture(e.pointerId);}catch(err){}
+    if(e.cancelable)e.preventDefault();
+  }
+  function moveDrag(e){
+    if(!drag||e.pointerId!==drag.id)return;
+    drag.moved=true;
+    var c=clampPos(e.clientX-drag.dx,e.clientY-drag.dy);
+    box.style.left=c[0]+"px";box.style.top=c[1]+"px";
+    if(e.cancelable)e.preventDefault();
+  }
+  function endDrag(e){
+    if(!drag||(e.pointerId!==undefined&&e.pointerId!==drag.id))return;
+    if(drag.moved){
+      try{localStorage.setItem("cpChessCallPos",JSON.stringify({x:parseFloat(box.style.left)||0,y:parseFloat(box.style.top)||0}));}catch(err){}
+    }
+    drag=null;
+  }
+  [$("chessCallHead"),$("chessCallStage")].forEach(function(el){
+    el.addEventListener("pointerdown",startDrag);
   });
-  head.addEventListener("pointermove",function(e){
-    if(!drag)return;
-    var x=Math.min(Math.max(4,e.clientX-drag.dx),window.innerWidth-box.offsetWidth-4);
-    var y=Math.min(Math.max(4,e.clientY-drag.dy),window.innerHeight-box.offsetHeight-4);
-    box.style.left=x+"px";box.style.top=y+"px";
+  box.addEventListener("pointermove",moveDrag);
+  box.addEventListener("pointerup",endDrag);
+  box.addEventListener("pointercancel",endDrag);
+  window.addEventListener("resize",function(){
+    if(!box.classList.contains("show")||!box.style.left)return;
+    var c=clampPos(parseFloat(box.style.left)||0,parseFloat(box.style.top)||0);
+    box.style.left=c[0]+"px";box.style.top=c[1]+"px";
   });
-  ["pointerup","pointercancel"].forEach(function(ev){
-    head.addEventListener(ev,function(){drag=null;});
+  $("btnChessMin").addEventListener("click",function(){
+    var mini=box.classList.toggle("mini");
+    this.textContent=mini?"+":"–";
+    if(box.style.left){
+      var c=clampPos(parseFloat(box.style.left)||0,parseFloat(box.style.top)||0);
+      box.style.left=c[0]+"px";box.style.top=c[1]+"px";
+    }
   });
 })();
 function startChessVideo(){
