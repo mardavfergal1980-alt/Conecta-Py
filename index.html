@@ -254,6 +254,12 @@ textarea{resize:vertical;min-height:84px}
 .promo-row button{width:70px;height:70px;font-size:46px;border-radius:18px;border:2px solid var(--line);background:var(--panel2)}
 #toast{position:fixed;left:50%;bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#17203a;color:#fff;font-weight:800;padding:12px 20px;border-radius:22px;z-index:90;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#alertBanner{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%) translateY(-140%);background:#17203a;color:#fff;font-weight:800;padding:14px 16px;border-radius:20px;z-index:130;opacity:0;transition:.3s;width:min(94vw,520px);box-shadow:0 18px 44px rgba(0,0,0,.45);border:2px solid var(--yellow);display:flex;gap:10px;align-items:center}
+#alertBanner.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#alertBanner .ab-text{flex:1;min-width:0;line-height:1.35}
+#alertBanner .ab-sub{font-weight:600;opacity:.85;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#alertBanner button{flex:none;border:0;border-radius:999px;font-weight:900;padding:10px 16px;background:linear-gradient(135deg,#128c4a,var(--green));color:#fff}
+#alertBanner .ab-close{background:rgba(255,255,255,.16);padding:10px 13px}
 .steps{margin:10px 0;padding-left:22px;font-weight:700;line-height:1.65}
 .big-avatar{width:104px;height:104px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-size:52px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--red),var(--blue));overflow:hidden;border:4px solid var(--yellow)}
 .big-avatar img{width:100%;height:100%;object-fit:cover}
@@ -610,6 +616,7 @@ textarea{resize:vertical;min-height:84px}
   <div class="modal" role="dialog" aria-modal="true" id="modalBox"></div>
 </div>
 <div id="toast" role="status"></div>
+<div id="alertBanner" role="alert"><div class="ab-text"><div id="alertTitle"></div><div class="ab-sub" id="alertBody"></div></div><button id="alertView" type="button">Ver</button><button id="alertClose" class="ab-close" type="button" aria-label="Cerrar aviso">✕</button></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1915,59 +1922,139 @@ window.addEventListener("focus",function(){CP.heartbeat();});
 window.addEventListener("pageshow",function(){CP.heartbeat();});
 
 /* ---------- Avisos con sonido (mensajes, solicitudes, llamadas) ---------- */
-var notifyCtx=null;
+/* conecta-py-fix-2026-12-17e-timbres-distintos: llamada = ring-ring clasico
+   fuerte en bucle; mensaje/solicitud = ding-dong corto y suave. Antes el
+   timbre y el aviso se parecian y el AudioContext quedaba suspendido. */
+var notifyCtx=null,notifyMaster=null,alertTimer=null,alertAction=null;
 function unlockAudio(){
   try{
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return null;
-    if(!notifyCtx)notifyCtx=new AC();
+    if(!notifyCtx){
+      notifyCtx=new AC();
+      notifyMaster=notifyCtx.createGain();notifyMaster.gain.value=1;
+      var comp=notifyCtx.createDynamicsCompressor();
+      comp.threshold.value=-12;comp.ratio.value=12;
+      notifyMaster.connect(comp);comp.connect(notifyCtx.destination);
+    }
     if(notifyCtx.state==="suspended")notifyCtx.resume().catch(function(){});
     return notifyCtx;
   }catch(e){return null;}
 }
-["pointerdown","touchstart","keydown"].forEach(function(ev){
+["pointerdown","touchstart","keydown","click"].forEach(function(ev){
   document.addEventListener(ev,function(){unlockAudio();},{passive:true});
 });
-function toneSeq(notes,gain){
-  var ctx=unlockAudio();if(!ctx)return;
+document.addEventListener("visibilitychange",function(){if(!document.hidden)unlockAudio();});
+function audioOut(){unlockAudio();return notifyMaster;}
+function toneSeq(notes,gain,type){
+  var ctx=unlockAudio(),out=audioOut();if(!ctx||!out)return;
   var t=ctx.currentTime+0.02;
   notes.forEach(function(pair){
     var o=ctx.createOscillator(),g=ctx.createGain();
-    o.type="sine";o.frequency.value=pair[0];
+    o.type=type||"sine";o.frequency.value=pair[0];
+    var dur=pair[2]||0.3;
     g.gain.setValueAtTime(0.0001,t+pair[1]);
-    g.gain.exponentialRampToValueAtTime(gain||0.22,t+pair[1]+0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+pair[1]+0.26);
-    o.connect(g);g.connect(ctx.destination);
-    o.start(t+pair[1]);o.stop(t+pair[1]+0.3);
+    g.gain.exponentialRampToValueAtTime(gain||0.4,t+pair[1]+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+pair[1]+dur);
+    o.connect(g);g.connect(out);
+    o.start(t+pair[1]);o.stop(t+pair[1]+dur+0.05);
   });
 }
-CP.notify=function(title,body){
-  toneSeq([[988,0],[1319,0.16]],0.22);
-  if(navigator.vibrate)navigator.vibrate([220,110,220]);
+/* Mensaje / solicitud: ding-dong corto, inconfundible con una llamada. */
+function playMessageSound(){
+  toneSeq([[1318,0,0.22],[1760,0.14,0.34]],0.55,"sine");
+  toneSeq([[2637,0,0.12],[3520,0.14,0.18]],0.12,"sine");
+  if(navigator.vibrate)navigator.vibrate([90,50,90]);
+}
+/* Llamada entrante: ring-ring de telefono clasico (dos campanadas con
+   trino rapido + pausa larga), fuerte. startRing lo repite en bucle. */
+function playCallRingBurst(){
+  var ctx=unlockAudio(),out=audioOut();if(!ctx||!out)return;
+  var t0=ctx.currentTime+0.02;
+  [0,0.95].forEach(function(off){
+    [1050,1400].forEach(function(freq,i){
+      var o=ctx.createOscillator(),g=ctx.createGain(),lfo=ctx.createOscillator(),lfoG=ctx.createGain();
+      o.type="triangle";o.frequency.value=freq;
+      g.gain.setValueAtTime(0.0001,t0+off);
+      g.gain.exponentialRampToValueAtTime(0.5,t0+off+0.03);
+      g.gain.setValueAtTime(0.5,t0+off+0.62);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+off+0.72);
+      lfo.type="square";lfo.frequency.value=20;lfoG.gain.value=0.28;
+      lfo.connect(lfoG);lfoG.connect(g.gain);
+      o.connect(g);g.connect(out);
+      o.start(t0+off);o.stop(t0+off+0.78);
+      lfo.start(t0+off);lfo.stop(t0+off+0.78);
+    });
+  });
+}
+/* Tono de espera para quien llama: suave, una sola nota larga. */
+function playRingback(){
+  toneSeq([[440,0,0.9],[480,0,0.9]],0.07,"sine");
+}
+function showAlertBanner(title,body,action){
+  var b=$("alertBanner");if(!b)return;
+  $("alertTitle").textContent=title;
+  $("alertBody").textContent=body||"";
+  alertAction=action||null;
+  $("alertView").style.display=alertAction?"":"none";
+  b.classList.add("show");
+  clearTimeout(alertTimer);
+  alertTimer=setTimeout(function(){b.classList.remove("show");},20000);
+}
+$("alertClose").addEventListener("click",function(){$("alertBanner").classList.remove("show");});
+$("alertView").addEventListener("click",function(){
+  $("alertBanner").classList.remove("show");
+  if(alertAction)alertAction();
+});
+CP.browserNotify=function(title,body,tag){
   try{
-    if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
-      var n=new Notification(title,{body:body||"",tag:"conecta-py",renotify:true});
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    var opts={body:body||"",tag:tag||"conecta-py",renotify:true,vibrate:[200,100,200]};
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(reg){
+        if(reg&&reg.showNotification)reg.showNotification(title,opts);
+        else throw new Error("sin SW");
+      }).catch(function(){
+        try{var n=new Notification(title,opts);n.onclick=function(){window.focus();n.close();};}catch(e){}
+      });
+    }else{
+      var n=new Notification(title,opts);
       n.onclick=function(){window.focus();n.close();};
     }
   }catch(e){}
 };
+/* kind: "message" | "request". Ambos suenan como mensaje (corto);
+   la llamada usa playCallRingBurst en bucle desde startRing. */
+CP.notify=function(title,body,kind,action){
+  playMessageSound();
+  showAlertBanner(title,body,action);
+  if(document.hidden||kind==="request")
+    CP.browserNotify(title,body,kind==="request"?"conecta-py-solicitud":"conecta-py-mensaje");
+};
 function refreshNotifyBtn(){
   var b=$("btnNotify");if(!b)return;
-  if(!("Notification" in window)){b.textContent="🔔 Avisos con sonido activados en la app";return;}
-  b.textContent=Notification.permission==="granted"?"🔔 Avisos activados (tocá para probar el sonido)"
-    :Notification.permission==="denied"?"🔕 Avisos bloqueados en el navegador (el sonido en la app sigue)"
+  if(!("Notification" in window)){b.textContent="🔔 Avisos con sonido activados (tocá para probar llamada y mensaje)";return;}
+  b.textContent=Notification.permission==="granted"?"🔔 Avisos activados (tocá para probar llamada y mensaje)"
+    :Notification.permission==="denied"?"🔕 Avisos bloqueados en el navegador (tocá para probar el sonido en la app)"
     :"🔔 Activar avisos con sonido";
 }
 document.addEventListener("DOMContentLoaded",refreshNotifyBtn);
 setTimeout(refreshNotifyBtn,800);
 $("btnNotify").addEventListener("click",function(){
-  unlockAudio();toneSeq([[988,0],[1319,0.16]],0.22);
-  if(navigator.vibrate)navigator.vibrate([220,110,220]);
+  unlockAudio();
+  toast("🔔 Primero suena el MENSAJE (ding-dong corto)…");
+  playMessageSound();
+  setTimeout(function(){
+    toast("📞 Y así suena una LLAMADA (ring-ring fuerte, se repite hasta atender).");
+    playCallRingBurst();
+    if(navigator.vibrate)navigator.vibrate([700,250,700]);
+  },1100);
   if("Notification" in window&&Notification.permission==="default"){
     Notification.requestPermission().then(function(){refreshNotifyBtn();
-      toast(Notification.permission==="granted"?"🔔 ¡Avisos activados! Te va a sonar cuando te escriban o te llamen."
-        :"🔔 El sonido dentro de la app queda activado igual.");}).catch(function(){});
-  }else{refreshNotifyBtn();toast("🔔 Así va a sonar cuando te escriban o te llamen.");}
+      if(Notification.permission==="granted")
+        setTimeout(function(){toast("🔔 ¡Avisos activados! Mensaje = ding-dong corto · Llamada = ring-ring fuerte.");},2900);
+    }).catch(function(){});
+  }else refreshNotifyBtn();
 });
 
 /* ---------- Gente en línea ---------- */
@@ -2277,28 +2364,21 @@ function refreshCallUI(){
 function startRing(incoming){
   stopRing();
   try{
-    if(unlockAudio()){
-      ringCtx=notifyCtx;
-      var beep=function(){
-        if(!ringCtx)return;
-        var t=ringCtx.currentTime;
-        [[incoming?880:440,0],[incoming?660:440,incoming?0.28:0.35]].forEach(function(pair){
-          var o=ringCtx.createOscillator(),g=ringCtx.createGain();
-          o.type="sine";o.frequency.value=pair[0];
-          g.gain.setValueAtTime(0.0001,t+pair[1]);
-          g.gain.exponentialRampToValueAtTime(incoming?0.28:0.06,t+pair[1]+0.04);
-          g.gain.exponentialRampToValueAtTime(0.0001,t+pair[1]+0.24);
-          o.connect(g);g.connect(ringCtx.destination);
-          o.start(t+pair[1]);o.stop(t+pair[1]+0.28);
-        });
-      };
-      beep();ringInt=setInterval(beep,2200);
+    if(incoming){
+      playCallRingBurst();
+      ringInt=setInterval(playCallRingBurst,3100);
+      if(navigator.vibrate){
+        navigator.vibrate([700,250,700]);
+        vibrateInt=setInterval(function(){navigator.vibrate([700,250,700]);},3100);
+      }
+      if(CALL)CP.browserNotify(
+        CALL.type==="video"?"🎥 Videollamada entrante en Conecta Py":"📞 Llamada entrante en Conecta Py",
+        (CALL.peerName||"Alguien")+" te está llamando","conecta-py-llamada");
+    }else{
+      playRingback();
+      ringInt=setInterval(playRingback,3000);
     }
   }catch(e){}
-  if(incoming&&navigator.vibrate){
-    navigator.vibrate([450,220,450]);
-    vibrateInt=setInterval(function(){navigator.vibrate([450,220,450]);},2200);
-  }
 }
 function stopRing(){
   if(ringInt){clearInterval(ringInt);ringInt=null;}
@@ -2928,8 +3008,15 @@ function startListeners(){
     if(prevReqIds){
       CP.requestsIn.forEach(function(r){
         if(r.status==="pending"&&!prevReqIds[r.id]&&!CP.blockedIds.has(r.from)){
-          CP.notify("💌 Solicitud de charla",(r.fromName||"Alguien")+" quiere conversar con vos");
-          toast("💌 "+(r.fromName||"Alguien")+" te envió una solicitud de charla");
+          CP.notify("💌 "+(r.fromName||"Alguien")+" te envió una solicitud de charla",
+            "Motivo: "+(r.reason||"quiere conversar con vos en Conecta Py"),"request",
+            function(){
+              showView("gente");
+              setTimeout(function(){
+                var el=$("requestsIn");
+                if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+              },150);
+            });
         }
       });
     }
@@ -2963,11 +3050,18 @@ function startListeners(){
     if(prevChats){
       CP.chats.forEach(function(c){
         var old=prevChats[c.id];
-        var isNewMsg=old&&c.updatedAt>old.updatedAt&&c.lastFrom&&c.lastFrom!==CP.uid;
-        var looking=document.visibilityState==="visible"&&CP.activeChatId===c.id;
+        var isNewMsg=c.lastFrom&&c.lastFrom!==CP.uid
+          &&((old&&c.updatedAt>old.updatedAt)
+             ||(!old&&(Date.now()-(c.updatedAt||0))<120000));
+        var chatView=document.getElementById("view-chat");
+        var looking=document.visibilityState==="visible"&&CP.activeChatId===c.id
+          &&chatView&&chatView.classList.contains("active");
         if(isNewMsg&&!looking){
-          CP.notify("💬 "+c.peerName,c.lastMessage||"Te envió un mensaje");
-          toast("💬 Mensaje nuevo de "+c.peerName);
+          (function(chat){
+            CP.notify("💬 Mensaje nuevo de "+chat.peerName,
+              chat.lastMessage||"Te envió un mensaje en Conecta Py","message",
+              function(){openChat(chat.id,chat.peerId,chat.peerName);});
+          })(c);
         }
       });
     }
