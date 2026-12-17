@@ -658,6 +658,7 @@ textarea{resize:vertical;min-height:84px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -2060,6 +2061,66 @@ CP.browserNotify=function(title,body,tag){
     }
   }catch(e){}
 };
+
+/* ---------- Web Push (segundo plano / app cerrada) ----------
+   conecta-py-fix-2026-12-17g-push-segundo-plano
+   Receptor listo: suscripcion Web Push guardada en users/{uid}.pushSub y
+   token FCM en users/{uid}.fcmToken (cuando exista la clave VAPID de la
+   consola de Firebase). Para que suene con la app CERRADA hace falta un
+   servidor que envie el push (Cloud Function plan Blaze o Worker gratis):
+   el remitente deja el aviso en la coleccion pushRequests y ese servidor
+   lo entrega. Una PWA cerrada no puede escuchar Firestore sola. */
+var CP_VAPID_PUBLIC="BNPK-bxk3gTUm4SULbWJjtNw34hA-v2896An00_VN2dkoOZsLYRID0h0LWZyDMR8ut8pF0JEXChVL0WSZfJM_pk";
+var CP_FCM_VAPID_KEY=""; /* <- pegar aca la clave de Firebase Console > Cloud Messaging > Certificados push web */
+function urlB64ToUint8Array(b64){
+  var pad="=".repeat((4-b64.length%4)%4);
+  var raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));
+  var out=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+  return out;
+}
+CP.setupPush=function(){
+  try{
+    if(!CP.ready||!CP.uid)return;
+    if(!("serviceWorker" in navigator)||!("PushManager" in window))return;
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    navigator.serviceWorker.register("sw.js").then(function(reg){
+      return reg.pushManager.getSubscription().then(function(sub){
+        if(sub)return sub;
+        return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8Array(CP_VAPID_PUBLIC)});
+      }).then(function(sub){
+        if(sub&&CP.db)CP.db.collection("users").doc(CP.uid).set(
+          {pushSub:JSON.parse(JSON.stringify(sub)),pushSubAt:Date.now()},{merge:true}).catch(function(){});
+        /* FCM: solo si ya hay clave VAPID de la consola */
+        if(CP_FCM_VAPID_KEY&&typeof firebase!=="undefined"&&firebase.messaging){
+          try{
+            firebase.messaging().getToken({vapidKey:CP_FCM_VAPID_KEY,serviceWorkerRegistration:reg})
+              .then(function(token){
+                if(token&&CP.db)CP.db.collection("users").doc(CP.uid).set(
+                  {fcmToken:token,fcmTokenAt:Date.now()},{merge:true}).catch(function(){});
+              }).catch(function(err){console.warn("fcm getToken",err);});
+          }catch(e){console.warn("fcm",e);}
+        }
+      });
+    }).catch(function(err){console.warn("setupPush",err);});
+  }catch(e){console.warn("setupPush",e);}
+};
+if("serviceWorker" in navigator&&navigator.serviceWorker.addEventListener){
+  navigator.serviceWorker.addEventListener("message",function(ev){
+    if(ev.data&&ev.data.type==="cp-push-resubscribe")CP.setupPush();
+  });
+}
+/* Deja el aviso en cola para el servidor de push (cuando exista).
+   No bloquea ni rompe el envio normal si falla. */
+CP.queuePush=function(toUid,title,body,kind){
+  try{
+    if(!CP.ready||!CP.db||!toUid||toUid===CP.uid)return;
+    CP.db.collection("pushRequests").add({
+      from:CP.uid,to:toUid,fromName:myName(),title:title,body:body,
+      kind:kind||"message",createdAt:Date.now(),status:"pending"
+    }).catch(function(){});
+  }catch(e){}
+};
 /* kind: "message" | "request". Ambos suenan como mensaje (corto);
    la llamada usa playCallRingBurst en bucle desde startRing. */
 CP.notify=function(title,body,kind,action){
@@ -2089,6 +2150,7 @@ $("btnNotify").addEventListener("click",function(){
   if("Notification" in window&&Notification.permission==="default"){
     Notification.requestPermission().then(function(){refreshNotifyBtn();
       if(Notification.permission==="granted")
+        CP.setupPush();
         setTimeout(function(){toast("🔔 ¡Avisos activados! Mensaje = ding-dong corto · Llamada = ring-ring fuerte.");},2900);
     }).catch(function(){});
   }else refreshNotifyBtn();
@@ -2176,7 +2238,7 @@ function askRequest(peerId){
     CP.db.collection("requests").add({
       from:CP.uid,to:peerId,fromName:myName(),toName:pname,
       fromPlace:placeText(profile),reason:reason,status:"pending",createdAt:Date.now()
-    }).then(function(){closeModal();toast("📨 Solicitud enviada a "+pname+". Si acepta, se abre el chat.");})
+    }).then(function(){CP.queuePush(peerId,"💌 Solicitud de charla en Conecta Py",myName()+" te envió una solicitud de charla.","request");closeModal();toast("📨 Solicitud enviada a "+pname+". Si acepta, se abre el chat.");})
       .catch(function(err){console.warn(err);$("reqSend").disabled=false;toast("📴 No se pudo enviar. Revisá tu conexión.");});
   });
 }
@@ -2320,6 +2382,7 @@ CP.sendMessage=function(data){
   CP.db.collection("chats").doc(CP.activeChatId).collection("messages").add(data)
     .then(function(){
       CP.db.collection("chats").doc(CP.activeChatId).update({lastMessage:preview,lastFrom:CP.uid,updatedAt:Date.now()}).catch(function(){});
+      if(CP.activePeer)CP.queuePush(CP.activePeer,"💬 "+myName()+" en Conecta Py",preview,"message");
     })
     .catch(function(err){
       console.warn("sendMessage",err);
@@ -2677,6 +2740,8 @@ CP.startCall=function(type,opts){
           type:type,status:"ringing",chatId:opts.context==="chess"?"":(CP.activeChatId||""),
           context:opts.context||"chat",chessGameId:opts.chessGameId||"",
           offer:{type:offer.type,sdp:offer.sdp},createdAt:Date.now(),updatedAt:Date.now()
+        }).then(function(){
+          CP.queuePush(peerId,"📞 Llamada entrante en Conecta Py",myName()+" te está llamando.","call");
         });
       });
   }).catch(function(err){
@@ -3259,6 +3324,7 @@ function boot(){
       setConn("on","🟢 En línea","🟢 Servidor conectado. Ya aparecés en línea para las demás personas.");
       if(!profileLoaded)loadProfileThenStart();
       else{CP.saveProfile(false);}
+      setTimeout(function(){CP.setupPush();},1500);
       renderChallenges();
     }
   });
