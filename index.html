@@ -393,7 +393,7 @@ textarea{resize:vertical;min-height:84px}
               <select id="filterZone"></select>
             </div>
           </div>
-          <p style="font-weight:900;margin:14px 0 10px" id="onlineCount">Buscando personas en línea…</p>
+          <button class="btn small green" id="btnNotify" style="margin-top:12px">🔔 Activar avisos con sonido</button><p style="font-weight:900;margin:14px 0 10px" id="onlineCount">Buscando personas en línea…</p>
           <div id="peopleList"></div>
         </div>
 
@@ -1914,6 +1914,62 @@ document.addEventListener("visibilitychange",function(){
 window.addEventListener("focus",function(){CP.heartbeat();});
 window.addEventListener("pageshow",function(){CP.heartbeat();});
 
+/* ---------- Avisos con sonido (mensajes, solicitudes, llamadas) ---------- */
+var notifyCtx=null;
+function unlockAudio(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return null;
+    if(!notifyCtx)notifyCtx=new AC();
+    if(notifyCtx.state==="suspended")notifyCtx.resume().catch(function(){});
+    return notifyCtx;
+  }catch(e){return null;}
+}
+["pointerdown","touchstart","keydown"].forEach(function(ev){
+  document.addEventListener(ev,function(){unlockAudio();},{passive:true});
+});
+function toneSeq(notes,gain){
+  var ctx=unlockAudio();if(!ctx)return;
+  var t=ctx.currentTime+0.02;
+  notes.forEach(function(pair){
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.value=pair[0];
+    g.gain.setValueAtTime(0.0001,t+pair[1]);
+    g.gain.exponentialRampToValueAtTime(gain||0.22,t+pair[1]+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+pair[1]+0.26);
+    o.connect(g);g.connect(ctx.destination);
+    o.start(t+pair[1]);o.stop(t+pair[1]+0.3);
+  });
+}
+CP.notify=function(title,body){
+  toneSeq([[988,0],[1319,0.16]],0.22);
+  if(navigator.vibrate)navigator.vibrate([220,110,220]);
+  try{
+    if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
+      var n=new Notification(title,{body:body||"",tag:"conecta-py",renotify:true});
+      n.onclick=function(){window.focus();n.close();};
+    }
+  }catch(e){}
+};
+function refreshNotifyBtn(){
+  var b=$("btnNotify");if(!b)return;
+  if(!("Notification" in window)){b.textContent="🔔 Avisos con sonido activados en la app";return;}
+  b.textContent=Notification.permission==="granted"?"🔔 Avisos activados (tocá para probar el sonido)"
+    :Notification.permission==="denied"?"🔕 Avisos bloqueados en el navegador (el sonido en la app sigue)"
+    :"🔔 Activar avisos con sonido";
+}
+document.addEventListener("DOMContentLoaded",refreshNotifyBtn);
+setTimeout(refreshNotifyBtn,800);
+$("btnNotify").addEventListener("click",function(){
+  unlockAudio();toneSeq([[988,0],[1319,0.16]],0.22);
+  if(navigator.vibrate)navigator.vibrate([220,110,220]);
+  if("Notification" in window&&Notification.permission==="default"){
+    Notification.requestPermission().then(function(){refreshNotifyBtn();
+      toast(Notification.permission==="granted"?"🔔 ¡Avisos activados! Te va a sonar cuando te escriban o te llamen."
+        :"🔔 El sonido dentro de la app queda activado igual.");}).catch(function(){});
+  }else{refreshNotifyBtn();toast("🔔 Así va a sonar cuando te escriban o te llamen.");}
+});
+
 /* ---------- Gente en línea ---------- */
 CP.renderPeople=function(){
   var list=$("peopleList"),count=$("onlineCount");
@@ -2139,7 +2195,7 @@ CP.sendMessage=function(data){
   var preview=data.type==="text"?data.text:data.type==="sticker"?"🏷️ Sticker":data.type==="audio"?"🎤 Nota de voz":"✨ Efecto";
   CP.db.collection("chats").doc(CP.activeChatId).collection("messages").add(data)
     .then(function(){
-      CP.db.collection("chats").doc(CP.activeChatId).update({lastMessage:preview,updatedAt:Date.now()}).catch(function(){});
+      CP.db.collection("chats").doc(CP.activeChatId).update({lastMessage:preview,lastFrom:CP.uid,updatedAt:Date.now()}).catch(function(){});
     })
     .catch(function(err){
       console.warn("sendMessage",err);
@@ -2221,10 +2277,8 @@ function refreshCallUI(){
 function startRing(incoming){
   stopRing();
   try{
-    var AC=window.AudioContext||window.webkitAudioContext;
-    if(AC){
-      ringCtx=new AC();
-      if(ringCtx.resume)ringCtx.resume().catch(function(){});
+    if(unlockAudio()){
+      ringCtx=notifyCtx;
       var beep=function(){
         if(!ringCtx)return;
         var t=ringCtx.currentTime;
@@ -2232,7 +2286,7 @@ function startRing(incoming){
           var o=ringCtx.createOscillator(),g=ringCtx.createGain();
           o.type="sine";o.frequency.value=pair[0];
           g.gain.setValueAtTime(0.0001,t+pair[1]);
-          g.gain.exponentialRampToValueAtTime(incoming?0.16:0.05,t+pair[1]+0.04);
+          g.gain.exponentialRampToValueAtTime(incoming?0.28:0.06,t+pair[1]+0.04);
           g.gain.exponentialRampToValueAtTime(0.0001,t+pair[1]+0.24);
           o.connect(g);g.connect(ringCtx.destination);
           o.start(t+pair[1]);o.stop(t+pair[1]+0.28);
@@ -2250,7 +2304,7 @@ function stopRing(){
   if(ringInt){clearInterval(ringInt);ringInt=null;}
   if(vibrateInt){clearInterval(vibrateInt);vibrateInt=null;}
   if(navigator.vibrate)navigator.vibrate(0);
-  if(ringCtx){try{ringCtx.close();}catch(e){}ringCtx=null;}
+  ringCtx=null; /* no cerrar: es el ctx compartido desbloqueado con el toque */
 }
 function cleanupCall(){
   stopRing();
@@ -2556,6 +2610,12 @@ function handleRingingDocs(docs){
     }
     return;
   }
+  try{
+    if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
+      var cn=new Notification("📞 Llamada entrante",{body:(incoming.callerName||"Alguien")+" te está llamando en Conecta Py",tag:"conecta-py-call",renotify:true});
+      cn.onclick=function(){window.focus();cn.close();};
+    }
+  }catch(e){}
   showIncomingCall(incoming);
 }
 function pollIncomingCalls(){
@@ -2862,8 +2922,18 @@ function startListeners(){
     renderBlocked();CP.renderPeople();renderRequests();renderChallenges();
   },function(err){console.warn("blocks",err);});
 
+  var prevReqIds=null;
   db.collection("requests").where("to","==",CP.uid).onSnapshot(function(snap){
     CP.requestsIn=snap.docs.map(function(d){var r=d.data();r.id=d.id;return r;});
+    if(prevReqIds){
+      CP.requestsIn.forEach(function(r){
+        if(r.status==="pending"&&!prevReqIds[r.id]&&!CP.blockedIds.has(r.from)){
+          CP.notify("💌 Solicitud de charla",(r.fromName||"Alguien")+" quiere conversar con vos");
+          toast("💌 "+(r.fromName||"Alguien")+" te envió una solicitud de charla");
+        }
+      });
+    }
+    prevReqIds={};CP.requestsIn.forEach(function(r){prevReqIds[r.id]=true;});
     renderRequests();
   },function(err){console.warn("requestsIn",err);});
   db.collection("requests").where("from","==",CP.uid).onSnapshot(function(snap){
@@ -2881,13 +2951,27 @@ function startListeners(){
     renderRequests();
   },function(err){console.warn("requestsOut",err);});
 
+  var prevChats=null;
   db.collection("chats").where("members","array-contains",CP.uid).onSnapshot(function(snap){
     CP.chats=snap.docs.map(function(d){
       var c=d.data();
       var peerId=(c.members||[]).filter(function(m){return m!==CP.uid;})[0];
-      return {id:d.id,peerId:peerId,peerName:(c.names&&c.names[peerId])||nameOf(peerId),updatedAt:c.updatedAt||0};
+      return {id:d.id,peerId:peerId,peerName:(c.names&&c.names[peerId])||nameOf(peerId),
+        updatedAt:c.updatedAt||0,lastMessage:c.lastMessage||"",lastFrom:c.lastFrom||""};
     }).filter(function(c){return c.peerId&&!CP.blockedIds.has(c.peerId);})
       .sort(function(a,b){return b.updatedAt-a.updatedAt;});
+    if(prevChats){
+      CP.chats.forEach(function(c){
+        var old=prevChats[c.id];
+        var isNewMsg=old&&c.updatedAt>old.updatedAt&&c.lastFrom&&c.lastFrom!==CP.uid;
+        var looking=document.visibilityState==="visible"&&CP.activeChatId===c.id;
+        if(isNewMsg&&!looking){
+          CP.notify("💬 "+c.peerName,c.lastMessage||"Te envió un mensaje");
+          toast("💬 Mensaje nuevo de "+c.peerName);
+        }
+      });
+    }
+    prevChats={};CP.chats.forEach(function(c){prevChats[c.id]=c;});
     renderChatSelect();CP.renderPeople();
   },function(err){console.warn("chats",err);});
 
