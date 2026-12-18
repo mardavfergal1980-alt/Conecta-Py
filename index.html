@@ -2426,6 +2426,7 @@ $("chatSelect").addEventListener("change",function(e){
 
 /* ---------- Llamada de voz y videollamada (WebRTC + Firestore) ---------- */
 /* conecta-py-fix-2026-12-17d-presencia: online=false persistido ocultaba gente conectada */
+/* conecta-py-fix-2026-12-18a-tablet-camara-fallback: fallback escalonado de camara para tablets genericas (17 Max) */
 CP.startCall=function(){};
 var CALL=null,handledCalls={},ringCtx=null,ringInt=null,vibrateInt=null;
 function setCallButtons(on){
@@ -2441,25 +2442,134 @@ function callMediaError(err,type){
   if(err&&err.name==="NotFoundError")
     return type==="video"?"📷 No se encontró cámara en este dispositivo. Probá con una llamada de voz 📞.":"🎤 No se encontró micrófono en este dispositivo.";
   if(err&&err.name==="NotReadableError")
-    return "🎤📷 La cámara o el micrófono están siendo usados por otra app. Cerrala y probá de nuevo.";
-  return "📞 No se pudo iniciar la llamada. Revisá los permisos de cámara y micrófono y tu conexión.";
+    return "🎤📷 La cámara o el micrófono están siendo usados por otra app. Cerrala y probá de nuevo. (NotReadableError)";
+  if(err&&err.name==="OverconstrainedError")
+    return "📷 La cámara de este dispositivo no acepta la calidad pedida. Probá de nuevo: la app baja la calidad sola. (OverconstrainedError)";
+  if(err&&err.name==="NoFramesError")
+    return "📷 La cámara se abrió pero no dio imagen en este dispositivo. Cerrá otras apps que usen la cámara, reiniciá la tablet y probá de nuevo. (NoFramesError)";
+  return "📞 No se pudo iniciar la llamada"+(err&&err.name?" ("+err.name+")":"")+". Revisá los permisos de cámara y micrófono y tu conexión.";
 }
-function callConstraints(type){
-  return {
-    audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:48000},
-    video:type==="video"?{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30},facingMode:"user"}:false
-  };
+function callAudioConstraints(simple){
+  return simple?true:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};
+}
+/* Fallback escalonado de cámara: algunas tablets genéricas (ej. 17 Max,
+   Android 13) aceptan el pedido HD pero entregan pista negra/sin frames,
+   o rechazan facingMode/resolución. Se prueba de mayor a menor calidad
+   verificando que la pista realmente dé imagen; si un nivel falla o no
+   da frames, se liberan sus pistas y se baja al siguiente. */
+function callVideoSteps(facing){
+  var f=facing||"user";
+  return [
+    {width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30},facingMode:{ideal:f}},
+    {width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30},facingMode:{ideal:f}},
+    {width:{ideal:320},height:{ideal:240},frameRate:{ideal:15,max:30}},
+    true
+  ];
+}
+function stopStreamTracks(stream){
+  if(stream)stream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});
+}
+function probeVideoFrames(stream,timeoutMs){
+  return new Promise(function(resolve){
+    var track=stream&&stream.getVideoTracks?stream.getVideoTracks()[0]:null;
+    if(!track||track.readyState!=="live"){resolve(false);return;}
+    var v=document.createElement("video");
+    v.muted=true;v.playsInline=true;v.autoplay=true;
+    v.setAttribute("playsinline","");v.setAttribute("muted","");
+    v.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    if(document.body)document.body.appendChild(v);
+    var done=false,timer=null,poll=null;
+    function finish(ok){
+      if(done)return;done=true;
+      if(timer)clearTimeout(timer);
+      if(poll)clearInterval(poll);
+      try{v.pause();v.srcObject=null;if(v.parentNode)v.parentNode.removeChild(v);}catch(e){}
+      resolve(ok);
+    }
+    function check(){
+      if(track.readyState!=="live"){finish(false);return;}
+      if(!track.muted&&v.videoWidth>0&&v.videoHeight>0&&v.readyState>=2&&v.currentTime>0)finish(true);
+    }
+    v.addEventListener("loadedmetadata",check);
+    v.addEventListener("playing",check);
+    v.addEventListener("canplay",check);
+    v.addEventListener("timeupdate",check);
+    if(track.addEventListener)track.addEventListener("unmute",check);
+    v.srcObject=stream;
+    var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});
+    poll=setInterval(check,120);
+    timer=setTimeout(function(){
+      /* Última chance: hay tamaño y la pista no está muda aunque
+         currentTime todavía no haya avanzado en esta tablet. */
+      finish(!track.muted&&track.readyState==="live"&&v.videoWidth>0&&v.videoHeight>0&&v.readyState>=2);
+    },timeoutMs||2200);
+    check();
+  });
+}
+function gumWithVideoFallback(constraintsList){
+  function attempt(i){
+    /* then(ok,err): el catch solo ve errores de getUserMedia de ESTE nivel,
+       no los del nivel siguiente (si no, reintentaría exponencialmente). */
+    return navigator.mediaDevices.getUserMedia(constraintsList[i]).then(function(stream){
+      var wantVideo=!!constraintsList[i].video;
+      if(!wantVideo)return stream;
+      return probeVideoFrames(stream,i===0?2200:1800).then(function(ok){
+        if(ok)return stream;
+        stopStreamTracks(stream);
+        var err=new Error("La cámara no dio imagen");err.name="NoFramesError";
+        if(i+1<constraintsList.length)
+          return new Promise(function(r){setTimeout(r,350);}).then(function(){return attempt(i+1);});
+        throw err;
+      });
+    },function(err){
+      /* Permiso denegado: no reintentar, sería pedir permiso 4 veces. */
+      if(err&&(err.name==="NotAllowedError"||err.name==="SecurityError"))throw err;
+      var retryable=err&&["OverconstrainedError","NotReadableError","NotFoundError","AbortError","TypeError","NoFramesError"].indexOf(err.name)>=0;
+      if(retryable&&i+1<constraintsList.length){
+        var wait=err.name==="NotReadableError"?500:200;
+        return new Promise(function(r){setTimeout(r,wait);}).then(function(){return attempt(i+1);});
+      }
+      throw err;
+    });
+  }
+  return attempt(0);
 }
 function getCallMedia(type){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
     return Promise.reject(new Error("unsupported"));
-  return navigator.mediaDevices.getUserMedia(callConstraints(type)).catch(function(err){
-    if(type==="video"&&(err.name==="OverconstrainedError"||err.name==="NotFoundError"||err.name==="NotReadableError")){
-      var c=callConstraints(type);c.video=true;
-      return navigator.mediaDevices.getUserMedia(c);
-    }
-    throw err;
+  if(type!=="video")
+    return navigator.mediaDevices.getUserMedia({audio:callAudioConstraints(false),video:false})
+      .catch(function(err){
+        if(err&&(err.name==="NotAllowedError"||err.name==="SecurityError"))throw err;
+        return navigator.mediaDevices.getUserMedia({audio:true,video:false});
+      });
+  var steps=callVideoSteps("user").map(function(video,i){
+    return {audio:callAudioConstraints(i>=2),video:video};
   });
+  return gumWithVideoFallback(steps).catch(function(err){
+    if(err&&(err.name==="NotAllowedError"||err.name==="SecurityError"))throw err;
+    /* Último recurso: que la llamada siga solo con voz y avisar claro,
+       en vez de que no salga nada en esta tablet. */
+    return navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(function(stream){
+      stream._cpVideoFailed=(err&&err.name)||"Error";
+      toast("📷 La cámara de este dispositivo no dio imagen ("+stream._cpVideoFailed+"). La llamada sigue solo con voz. Cerrá otras apps que usen la cámara y probá de nuevo.");
+      return stream;
+    },function(){throw err;});
+  });
+}
+function hasLocalVideo(){
+  return !!(CALL&&CALL.localStream&&CALL.localStream.getVideoTracks().some(function(t){return t.readyState==="live";}));
+}
+function playVideoEl(el,stream,muted){
+  if(!el)return;
+  el.muted=!!muted;el.playsInline=true;el.autoplay=true;
+  el.setAttribute("playsinline","");
+  if(muted)el.setAttribute("muted","");
+  if(el.srcObject!==stream)el.srcObject=stream;
+  var tryPlay=function(){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){});};
+  tryPlay();
+  el.addEventListener("canplay",tryPlay,{once:true});
+  el.addEventListener("loadedmetadata",tryPlay,{once:true});
 }
 function setCallStatus(text,sub){
   $("callStatus").textContent=text;
@@ -2477,9 +2587,9 @@ function refreshCallUI(){
     $("btnChessReject").hidden=!incoming;
     $("btnChessHangup").hidden=incoming;
     $("btnChessMute").style.display=incoming?"none":"grid";
-    $("btnChessCam").style.display=incoming?"none":"grid";
+    $("btnChessCam").style.display=(incoming||!hasLocalVideo())?"none":"grid";
     var clv=$("chessLocalVideo");
-    clv.hidden=!(CALL.localStream&&!CALL.camOff);
+    clv.hidden=!(hasLocalVideo()&&!CALL.camOff);
     clv.classList.toggle("mirror",CALL.facing==="user");
     var mb=$("btnChessMute"),cb=$("btnChessCam");
     mb.classList.toggle("off",!!CALL.muted);mb.textContent=CALL.muted?"🔇":"🎤";
@@ -2493,10 +2603,10 @@ function refreshCallUI(){
   $("callAvatar").innerHTML=CALL.peerPhoto?'<img src="'+escHtml(CALL.peerPhoto)+'" alt="">':escHtml((CALL.peerName||"?").trim()[0]?(CALL.peerName||"?").trim()[0].toUpperCase():"🙂");
   $("incomingControls").hidden=!incoming;
   $("callControls").hidden=incoming;
-  $("btnCamCall").style.display=CALL.type==="video"?"grid":"none";
-  $("btnFlipCall").style.display=CALL.type==="video"?"grid":"none";
+  $("btnCamCall").style.display=(CALL.type==="video"&&hasLocalVideo())?"grid":"none";
+  $("btnFlipCall").style.display=(CALL.type==="video"&&hasLocalVideo())?"grid":"none";
   var lv=$("localVideo");
-  lv.hidden=!(CALL.type==="video"&&CALL.localStream&&!CALL.camOff);
+  lv.hidden=!(CALL.type==="video"&&hasLocalVideo()&&!CALL.camOff);
   lv.classList.toggle("mirror",CALL.facing==="user");
   $("callCenter").hidden=!!(CALL.type==="video"&&CALL.remoteVideoLive);
   $("callTimer").hidden=!CALL.connected;
@@ -2583,15 +2693,14 @@ function createCallPeer(){
     {urls:"stun:stun4.l.google.com:19302"}
   ]});
   CALL.pc=pc;CALL.remoteStream=new MediaStream();
-  var rv=$("remoteVideo");rv.srcObject=CALL.remoteStream;rv.volume=1;
-  var crv=$("chessRemoteVideo");if(crv){crv.srcObject=CALL.remoteStream;crv.volume=1;}
+  var rv=$("remoteVideo");rv.volume=1;playVideoEl(rv,CALL.remoteStream,false);
+  var crv=$("chessRemoteVideo");if(crv){crv.volume=1;playVideoEl(crv,CALL.remoteStream,false);}
   pc.ontrack=function(ev){
     ev.streams[0].getTracks().forEach(function(t){
       if(!CALL.remoteStream.getTracks().some(function(x){return x.id===t.id;}))CALL.remoteStream.addTrack(t);
     });
-    rv.volume=1;
-    rv.play().catch(function(){});
-    var crv2=$("chessRemoteVideo");if(crv2){crv2.volume=1;crv2.play().catch(function(){});}
+    rv.volume=1;playVideoEl(rv,CALL.remoteStream,false);
+    var crv2=$("chessRemoteVideo");if(crv2){crv2.volume=1;playVideoEl(crv2,CALL.remoteStream,false);}
     if(ev.track.kind==="video"){
       ev.track.onunmute=function(){if(CALL){CALL.remoteVideoLive=true;refreshCallUI();}};
       if(!ev.track.muted){CALL.remoteVideoLive=true;refreshCallUI();}
@@ -2667,11 +2776,8 @@ function createCallPeer(){
   return pc;
 }
 function attachLocalVideo(){
-  var lv=$("localVideo");
-  lv.srcObject=CALL.localStream;lv.muted=true;
-  lv.play().catch(function(){});
-  var clv=$("chessLocalVideo");
-  if(clv){clv.srcObject=CALL.localStream;clv.muted=true;clv.play().catch(function(){});}
+  playVideoEl($("localVideo"),CALL.localStream,true);
+  playVideoEl($("chessLocalVideo"),CALL.localStream,true);
   refreshCallUI();
 }
 function listenCallDoc(){
@@ -2909,27 +3015,31 @@ $("btnCamCall").addEventListener("click",function(){
 $("btnFlipCall").addEventListener("click",function(){
   if(!CALL||!CALL.localStream||CALL.type!=="video")return;
   var next=CALL.facing==="user"?"environment":"user";
-  navigator.mediaDevices.getUserMedia({audio:false,video:{
-    width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30},facingMode:{ideal:next}
-  }}).then(function(stream){
-    if(!CALL){stream.getTracks().forEach(function(t){t.stop();});return;}
+  var steps=callVideoSteps(next).map(function(video){return {audio:false,video:video};});
+  gumWithVideoFallback(steps).then(function(stream){
+    if(!CALL){stopStreamTracks(stream);return;}
     var newTrack=stream.getVideoTracks()[0];
-    if(!newTrack)throw new Error("no-track");
+    if(!newTrack){stopStreamTracks(stream);throw new Error("no-track");}
     var sender=CALL.pc?CALL.pc.getSenders().filter(function(s){return s.track&&s.track.kind==="video";})[0]:null;
     var oldTrack=CALL.localStream.getVideoTracks()[0];
     var swap=function(){
-      if(oldTrack){CALL.localStream.removeTrack(oldTrack);oldTrack.stop();}
+      if(oldTrack){CALL.localStream.removeTrack(oldTrack);try{oldTrack.stop();}catch(e){}}
       CALL.localStream.addTrack(newTrack);
       newTrack.enabled=!CALL.camOff;
       CALL.facing=next;
       attachLocalVideo();
       toast(next==="environment"?"📷 Cámara trasera.":"🤳 Cámara frontal.");
     };
-    if(sender&&sender.replaceTrack)return sender.replaceTrack(newTrack).then(swap);
+    if(sender&&sender.replaceTrack)
+      return sender.replaceTrack(newTrack).then(swap).catch(function(err){
+        /* Si el reemplazo falla, se libera la pista nueva y queda la vieja. */
+        try{newTrack.stop();}catch(e){}
+        throw err;
+      });
     swap();
   }).catch(function(err){
     console.warn("flip camera",err);
-    toast("📷 No se pudo cambiar de cámara en este dispositivo.");
+    toast("📷 No se pudo cambiar de cámara en este dispositivo"+(err&&err.name?" ("+err.name+")":"")+". Queda la cámara actual.");
   });
 });
 
