@@ -219,27 +219,36 @@ body.panel-open .tool-strip{display:none}
 .fx-pick:active{transform:scale(.95)}
 @media(max-height:560px){.panel{height:calc(var(--app-height) * .62)}#ptab-fx>p{display:none}.panel-tabs button{padding:5px 4px;font-size:13px}}
 /* ---------- FX overlay ---------- */
-#fxLayer{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+/* conecta-py-fix-2026-12-18e-efectos-en-pantalla-tablet: al tocar un
+   efecto la animacion tiene que verse en la tablet 17 Max. Las capas ya
+   no usan inset:0/vh/vw (en esa tablet el alto visible no coincide con
+   vh y las particulas podian nacer fuera de pantalla): se anclan al
+   visualViewport medido (--vv-*/--app-height), quedan sobre el chat y el
+   panel (z 104-108, debajo de llamada 120 y cartel entrante 300), las
+   particulas se ubican en % de la capa y al tocar un efecto el panel se
+   cierra para que la animacion se vea a pantalla completa. */
+#fxLayer,#flash,#bigFx,#crackLayer,.fx-scene,#fwCanvas{position:fixed;top:var(--vv-top);left:var(--vv-left);width:var(--vv-width);height:var(--app-height);pointer-events:none;overflow:hidden}
+#fxLayer{z-index:105}
 .fx-p{position:absolute;will-change:transform,opacity}
-@keyframes fall{to{transform:translateY(112vh) rotate(560deg);opacity:.9}}
-@keyframes rise{to{transform:translateY(-112vh) rotate(-40deg) scale(1.25);opacity:0}}
+@keyframes fall{to{transform:translateY(calc(var(--app-height) * 1.18)) rotate(560deg);opacity:.9}}
+@keyframes rise{to{transform:translateY(calc(var(--app-height) * -1.18)) rotate(-40deg) scale(1.25);opacity:0}}
 @keyframes twinkle{0%{transform:scale(0) rotate(0);opacity:0}35%{opacity:1}100%{transform:scale(1.5) rotate(160deg);opacity:0}}
-#alienBox{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(30px);z-index:61;text-align:center;opacity:0;transition:.35s;pointer-events:none}
+#alienBox{position:fixed;left:calc(var(--vv-left) + var(--vv-width) / 2);top:calc(var(--vv-top) + var(--app-height) - 300px);transform:translateX(-50%) translateY(30px);z-index:61;text-align:center;opacity:0;transition:.35s;pointer-events:none}
 #alienBox.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #alienBox .alien{font-size:120px;line-height:1;filter:drop-shadow(0 14px 18px rgba(0,0,0,.3))}
 #alienBox .hand{position:absolute;right:-38px;top:6px;font-size:56px;transform-origin:20% 90%;animation:wave .55s infinite alternate ease-in-out}
 @keyframes wave{from{transform:rotate(-24deg)}to{transform:rotate(30deg)}}
 #alienBox .speech{background:#fff;color:#17203a;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:21px;border-radius:20px;padding:8px 20px;box-shadow:var(--shadow);display:inline-block;margin-bottom:4px}
-#ufo{position:fixed;top:9%;left:-90px;font-size:64px;z-index:61;pointer-events:none;transition:left 2.6s ease-in-out}
-#crackLayer{position:fixed;inset:0;z-index:62;pointer-events:none;opacity:0;transition:opacity .25s}
+#ufo{position:fixed;top:calc(var(--vv-top) + var(--app-height) * .09);left:-90px;font-size:64px;z-index:106;pointer-events:none;transition:left 2.6s ease-in-out}
+#crackLayer{z-index:107;opacity:0;transition:opacity .25s}
 #crackLayer.show{opacity:1}
-#flash{position:fixed;inset:0;background:#fff;opacity:0;z-index:59;pointer-events:none}
+#flash{background:#fff;opacity:0;z-index:104}
 .shake{animation:shake .5s}
 @keyframes shake{0%,100%{transform:none}20%{transform:translate(-7px,4px) rotate(-.6deg)}45%{transform:translate(6px,-5px) rotate(.6deg)}70%{transform:translate(-4px,-3px)}}
-#bigFx{position:fixed;inset:0;display:grid;place-items:center;z-index:61;pointer-events:none;font-size:min(42vw,230px);opacity:0}
+#bigFx{display:grid;place-items:center;z-index:106;font-size:min(42vw,230px);opacity:0}
 #bigFx.show{animation:bigpop 1.9s ease forwards}
 @keyframes bigpop{0%{opacity:0;transform:scale(.3) rotate(-14deg)}22%{opacity:1;transform:scale(1.12) rotate(4deg)}38%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(1.25) translateY(-34px)}}
-.fx-scene{position:fixed;inset:0;z-index:63;pointer-events:none;overflow:hidden}
+.fx-scene{z-index:108}
 .fx-actor{position:absolute;line-height:1;will-change:transform,opacity;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
 .fx-splat-blob{position:absolute;will-change:transform,opacity}
 .fx-tint{position:absolute;inset:0}
@@ -650,7 +659,7 @@ body.panel-open .tool-strip{display:none}
 <!-- FX -->
 <div id="flash"></div>
 <div id="fxLayer"></div>
-<canvas id="fwCanvas" style="position:fixed;inset:0;pointer-events:none;z-index:60"></canvas>
+<canvas id="fwCanvas" style="z-index:105"></canvas>
 <div id="bigFx"></div>
 <div id="alienBox"><div class="speech">¡Hola! 👽</div><div style="position:relative;display:inline-block"><span class="alien">👽</span><span class="hand">👋</span></div></div>
 <div id="ufo">🛸</div>
@@ -1000,15 +1009,15 @@ renderStickers();
 /* ================= Efectos y animaciones ================= */
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function spawnParticles(chars,count,mode){
-  const layer=$("fxLayer");const n=reduced?Math.ceil(count/3):count;
+  const layer=$("fxLayer");const n=Math.min(reduced?Math.ceil(count/3):count,56);
   for(let i=0;i<n;i++){
     const s=document.createElement("span");s.className="fx-p";
     s.textContent=chars[Math.floor(Math.random()*chars.length)];
-    const size=20+Math.random()*34;s.style.fontSize=size+"px";
-    s.style.left=(Math.random()*96)+"vw";
-    if(mode==="rise"){s.style.top="104vh";s.style.animation="rise "+(2.4+Math.random()*2)+"s ease-in forwards";}
-    else if(mode==="twinkle"){s.style.top=(Math.random()*88)+"vh";s.style.animation="twinkle "+(1.4+Math.random()*1.4)+"s ease-out forwards";}
-    else{s.style.top="-8vh";s.style.animation="fall "+(2.2+Math.random()*2.2)+"s ease-in forwards";}
+    const size=24+Math.random()*34;s.style.fontSize=size+"px";
+    s.style.left=(Math.random()*94)+"%";
+    if(mode==="rise"){s.style.top="102%";s.style.animation="rise "+(2.4+Math.random()*2)+"s ease-in forwards";}
+    else if(mode==="twinkle"){s.style.top=(Math.random()*88)+"%";s.style.animation="twinkle "+(1.4+Math.random()*1.4)+"s ease-out forwards";}
+    else{s.style.top="-8%";s.style.animation="fall "+(2.2+Math.random()*2.2)+"s ease-in forwards";}
     s.style.animationDelay=(Math.random()*0.7)+"s";
     layer.appendChild(s);setTimeout(()=>s.remove(),5600);
   }
@@ -1016,11 +1025,11 @@ function spawnParticles(chars,count,mode){
 function bigFx(emoji){const b=$("bigFx");b.textContent=emoji;b.classList.remove("show");void b.offsetWidth;b.classList.add("show");}
 function fxAlien(){
   const box=$("alienBox");box.classList.add("show");
-  const ufo=$("ufo");ufo.style.left="-90px";requestAnimationFrame(()=>{ufo.style.left="105vw";});
+  const ufo=$("ufo");ufo.style.left="-90px";requestAnimationFrame(()=>{ufo.style.left="calc(var(--vv-left) + var(--vv-width) + 90px)";});
   setTimeout(()=>box.classList.remove("show"),3400);
 }
 function fxCrack(){
-  const svg=$("crackLayer");const W=innerWidth,H=innerHeight;
+  const svg=$("crackLayer");const W=svg.clientWidth||innerWidth,H=svg.clientHeight||innerHeight;
   svg.setAttribute("viewBox","0 0 "+W+" "+H);
   const cx=W*(0.3+Math.random()*0.4),cy=H*(0.25+Math.random()*0.35);
   let paths="";
@@ -1043,7 +1052,7 @@ function fxCrack(){
 }
 function fxFireworks(){
   const cv=$("fwCanvas"),ctx=cv.getContext("2d");
-  cv.width=innerWidth;cv.height=innerHeight;
+  cv.width=cv.clientWidth||innerWidth;cv.height=cv.clientHeight||innerHeight;
   const parts=[];const colors=["#d52b1e","#ffc61a","#2f7fe0","#1faa59","#ff5da2","#ffffff"];
   const bursts=reduced?2:6;
   for(let b=0;b<bursts;b++){
@@ -1385,7 +1394,7 @@ function renderFxPanel(){
     .filter(x=>fxCat==="Todos"||x.e[3]===fxCat)
     .map(x=>'<button class="fx-pick" data-fx="'+x.i+'"><span class="fe">'+x.e[0]+'</span>'+x.e[1]+"</button>").join("");
   $$("#fxGrid [data-fx]").forEach(b=>b.addEventListener("click",()=>{
-    const i=+b.dataset.fx;EFFECTS[i][2]();
+    const i=+b.dataset.fx;setPanel(false);EFFECTS[i][2]();
     if(window.CPOnline&&CPOnline.activeChatId)CPOnline.sendMessage({type:"fx",fx:i,label:EFFECTS[i][1],emoji:EFFECTS[i][0]});
   }));
 }
