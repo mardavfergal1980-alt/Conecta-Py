@@ -146,6 +146,27 @@ textarea{resize:vertical;min-height:84px}
 .call-ctl.hangup .cbtn{width:68px;height:68px;font-size:30px;background:linear-gradient(135deg,var(--red),#f0552f);border-color:transparent;box-shadow:0 12px 30px rgba(213,43,30,.5)}
 .call-ctl.accept .cbtn{width:68px;height:68px;font-size:30px;background:linear-gradient(135deg,#128c4a,var(--green));border-color:transparent;box-shadow:0 12px 30px rgba(31,170,89,.5);animation:ringpulse 1.1s infinite}
 @media(max-width:380px){#callControls,#incomingControls{gap:8px}.call-ctl{min-width:56px}.call-ctl .cbtn{width:54px;height:54px}.call-ctl.hangup .cbtn,.call-ctl.accept .cbtn{width:62px;height:62px}#localVideo{width:88px;height:124px}}
+/* conecta-py-fix-2026-12-18b-entrante-pantalla-completa: en la tablet 17 Max
+   sonaba la llamada pero no se veia boton para contestar. La entrante ya no
+   depende del overlay de video ni del cuadrito de ajedrez ni de controles
+   pegados al borde inferior: cartel fijo a pantalla completa, por encima de
+   todo (z 300), con Aceptar/Rechazar grandes siempre dentro de la pantalla,
+   en vertical y horizontal, aunque la camara local no de imagen o el video
+   remoto tarde. El fallback de camara solo oculta Camara/Cambiar de la
+   llamada en curso; nunca toca estos botones. */
+#incomingCard{position:fixed;inset:0;width:100%;height:100%;height:100dvh;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:radial-gradient(120% 90% at 50% 0%,#1d2a52 0%,#0b1020 62%);color:#fff;text-align:center;overflow-y:auto}
+#incomingCard.show{display:flex}
+#incAvatar{width:min(34vw,140px);height:min(34vw,140px);flex:none;border-radius:50%;display:grid;place-items:center;font-size:64px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--red),var(--blue));overflow:hidden;border:4px solid rgba(255,255,255,.9);box-shadow:0 18px 44px rgba(0,0,0,.55)}
+#incAvatar img{width:100%;height:100%;object-fit:cover}
+#incName{font-family:"Baloo 2",sans-serif;font-size:clamp(28px,6vw,40px);font-weight:800;line-height:1.1;max-width:92vw;overflow-wrap:anywhere;text-shadow:0 3px 12px rgba(0,0,0,.7)}
+#incSub{font-size:clamp(17px,3.4vw,22px);font-weight:900;color:#dbe4ff;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+#incBtns{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.inc-btn{flex:none;min-width:min(42vw,190px);min-height:76px;border:0;border-radius:999px;color:#fff;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 26px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.inc-btn:active{transform:scale(.96)}
+.inc-btn.accept{background:linear-gradient(135deg,#128c4a,var(--green));animation:ringpulse 1.1s infinite}
+.inc-btn.reject{background:linear-gradient(135deg,var(--red),#f0552f)}
+.inc-btn:disabled{opacity:.65;animation:none}
+@media(max-height:520px){#incomingCard{gap:8px}#incAvatar{width:78px;height:78px;font-size:38px}#incName{font-size:26px}#incSub{font-size:16px}.inc-btn{min-height:62px;font-size:19px;padding:10px 20px}}
 .rec-dot{width:14px;height:14px;border-radius:50%;background:var(--red);animation:blink 1s infinite;flex:none}
 @keyframes blink{50%{opacity:.15}}
 .rec-time{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums;flex:none}
@@ -637,6 +658,17 @@ textarea{resize:vertical;min-height:84px}
     <button class="call-ctl" id="btnCamCall"><span class="cbtn">🎥</span><span id="camLabel">Cámara</span></button>
     <button class="call-ctl" id="btnFlipCall"><span class="cbtn">🔄</span>Cambiar</button>
     <button class="call-ctl hangup" id="btnHangupCall"><span class="cbtn">📞</span>Colgar</button>
+  </div>
+</div>
+
+<!-- Llamada entrante: cartel grande a pantalla completa (siempre visible) -->
+<div id="incomingCard" role="alertdialog" aria-modal="true" aria-label="Llamada entrante">
+  <div id="incAvatar">🙂</div>
+  <div id="incName">Persona</div>
+  <div id="incSub">📞 Llamada entrante</div>
+  <div id="incBtns">
+    <button class="inc-btn reject" id="incReject" type="button">📞 Rechazar</button>
+    <button class="inc-btn accept" id="incAccept" type="button">📞 Aceptar</button>
   </div>
 </div>
 
@@ -2576,8 +2608,22 @@ function setCallStatus(text,sub){
   if(sub!==undefined)$("callCenterSub").textContent=sub;
   var cs=$("chessCallStatus");if(cs)cs.textContent=text;
 }
+function refreshIncomingCard(){
+  var card=$("incomingCard");if(!card)return;
+  var incoming=!!(CALL&&CALL.role==="callee"&&!CALL.accepted);
+  if(!incoming){card.classList.remove("show");card.style.display="none";return;}
+  $("incName").textContent=CALL.peerName||"Persona";
+  $("incAvatar").innerHTML=CALL.peerPhoto?'<img src="'+escHtml(CALL.peerPhoto)+'" alt="">':escHtml((CALL.peerName||"?").trim()[0]?(CALL.peerName||"?").trim()[0].toUpperCase():"🙂");
+  $("incSub").textContent=CALL.accepting?"⏳ Conectando… esperá un momento":(CALL.context==="chess"?"🎥 Tu rival quiere verse y hablar":(CALL.type==="video"?"🎥 Videollamada entrante":"📞 Llamada de voz entrante"));
+  var acc=$("incAccept"),rej=$("incReject");
+  acc.disabled=!!CALL.accepting;
+  acc.textContent=CALL.accepting?"⏳ Conectando…":"📞 Aceptar";
+  rej.disabled=false;
+  /* cinturon y tiradores: clase + estilo en linea, por encima de todo */
+  card.classList.add("show");card.style.display="flex";card.style.visibility="visible";card.style.opacity="1";
+}
 function refreshCallUI(){
-  if(!CALL)return;
+  if(!CALL){refreshIncomingCard();return;}
   var incoming=CALL.role==="callee"&&!CALL.accepted;
   if(CALL.context==="chess"){
     $("callOverlay").classList.remove("show");
@@ -2594,6 +2640,7 @@ function refreshCallUI(){
     var mb=$("btnChessMute"),cb=$("btnChessCam");
     mb.classList.toggle("off",!!CALL.muted);mb.textContent=CALL.muted?"🔇":"🎤";
     cb.classList.toggle("off",!!CALL.camOff);cb.textContent=CALL.camOff?"🚫":"🎥";
+    refreshIncomingCard();
     return;
   }
   $("chessCallBox").classList.remove("show");
@@ -2608,7 +2655,7 @@ function refreshCallUI(){
   var lv=$("localVideo");
   lv.hidden=!(CALL.type==="video"&&hasLocalVideo()&&!CALL.camOff);
   lv.classList.toggle("mirror",CALL.facing==="user");
-  $("callCenter").hidden=!!(CALL.type==="video"&&CALL.remoteVideoLive);
+  $("callCenter").hidden=!!(!incoming&&CALL.type==="video"&&CALL.remoteVideoLive);
   $("callTimer").hidden=!CALL.connected;
   var muteBtn=$("btnMuteCall"),camBtn=$("btnCamCall");
   muteBtn.classList.toggle("off",!!CALL.muted);
@@ -2617,6 +2664,7 @@ function refreshCallUI(){
   camBtn.classList.toggle("off",!!CALL.camOff);
   camBtn.querySelector(".cbtn").textContent=CALL.camOff?"🚫":"🎥";
   $("camLabel").textContent=CALL.camOff?"Sin cámara":"Cámara";
+  refreshIncomingCard();
 }
 function startRing(incoming){
   stopRing();
@@ -2650,6 +2698,7 @@ function cleanupCall(){
   handledCalls[c.id]=true;
   if(c.timerInt)clearInterval(c.timerInt);
   if(c.timeoutInt)clearTimeout(c.timeoutInt);
+  if(c.uiWatchInt)clearInterval(c.uiWatchInt);
   if(c.disconnectInt)clearTimeout(c.disconnectInt);
   if(c.unsubDoc)c.unsubDoc();
   if(c.unsubCand)c.unsubCand();
@@ -2662,6 +2711,7 @@ function cleanupCall(){
   if(clv){clv.pause();clv.srcObject=null;clv.hidden=true;}
   $("chessCallBox").classList.remove("show");
   $("callOverlay").classList.remove("show");
+  refreshIncomingCard();
   $("callTimer").textContent="0:00";
 }
 function endCall(status,toastMsg){
@@ -2899,7 +2949,15 @@ function showIncomingCall(d){
   };
   if(CALL.context==="chess"&&CALL.chessGameId&&CP.chessGameId!==CALL.chessGameId)
     openChessGame(CALL.chessGameId,true);
-  refreshCallUI();
+  try{window.scrollTo(0,0);}catch(e){}
+  try{refreshCallUI();}catch(e){console.warn("refreshCallUI entrante",e);}
+  refreshIncomingCard();
+  /* Mientras suena, re-afirmar el cartel cada 800 ms: si algo lo tapa o lo
+     oculta en una tablet rara, vuelve solo. No depende del stream. */
+  CALL.uiWatchInt=setInterval(function(){
+    if(!CALL||CALL.role!=="callee"||CALL.accepted)return;
+    refreshIncomingCard();
+  },800);
   var label=CALL.context==="chess"?"🎥 Tu rival quiere verse y hablar":(CALL.type==="video"?"🎥 Videollamada entrante":"📞 Llamada de voz entrante");
   setCallStatus(label,label);
   listenCallDoc();
@@ -2910,14 +2968,17 @@ function showIncomingCall(d){
   toast(label+" de "+CALL.peerName);
 }
 function acceptIncomingCall(){
-  if(!CALL||CALL.role!=="callee"||CALL.accepted)return;
+  if(!CALL||CALL.role!=="callee"||CALL.accepted||CALL.accepting)return;
   var type=CALL.type,acceptId=CALL.id;
+  CALL.accepting=true;
   stopRing();
   setCallStatus("Conectando…","Conectando…");
+  refreshIncomingCard();
   getCallMedia(type).then(function(stream){
     if(!CALL||CALL.id!==acceptId){stream.getTracks().forEach(function(t){t.stop();});return;}
-    CALL.accepted=true;CALL.localStream=stream;
+    CALL.accepted=true;CALL.accepting=false;CALL.localStream=stream;
     if(CALL.timeoutInt)clearTimeout(CALL.timeoutInt);
+    if(CALL.uiWatchInt)clearInterval(CALL.uiWatchInt);
     refreshCallUI();attachLocalVideo();
     createCallPeer();
     listenCallCandidates();
@@ -2992,6 +3053,8 @@ $("btnCallAudio").addEventListener("click",function(){CP.startCall("audio");});
 $("btnCallVideo").addEventListener("click",function(){CP.startCall("video");});
 $("btnAcceptCall").addEventListener("click",acceptIncomingCall);
 $("btnRejectCall").addEventListener("click",rejectIncomingCall);
+$("incAccept").addEventListener("click",acceptIncomingCall);
+$("incReject").addEventListener("click",rejectIncomingCall);
 $("btnHangupCall").addEventListener("click",function(){
   if(!CALL)return;
   if(CALL.role==="callee"&&!CALL.accepted){rejectIncomingCall();return;}
