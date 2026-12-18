@@ -181,27 +181,43 @@ textarea{resize:vertical;min-height:84px}
 @media(max-width:420px){.wave{display:none}.rec-hint{font-size:13px}}
 .wave i{width:4px;border-radius:2px;background:var(--red);display:block;animation:wv .7s infinite ease-in-out}
 @keyframes wv{0%,100%{height:7px}50%{height:28px}}
-.panel{display:none;border-top:1px solid var(--line);background:var(--panel);flex:0 1 auto;min-height:0;max-height:42vh;max-height:42dvh;overflow-y:auto}
-.panel.show{display:block}
-.panel-inner{max-width:900px;margin:0 auto;padding:10px 12px 14px}
-.panel-tabs{display:flex;gap:6px;margin-bottom:10px}
-.panel-tabs button{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:999px;font-weight:900;padding:8px 4px}
+/* conecta-py-fix-2026-12-18d-paneles-tablet: en la tablet 17 Max el panel
+   de Efectos/Stickers/Emoticones ocupaba casi toda la pantalla, solo se
+   veian 2 filas y los botones quedaban duplicados arriba (pestanas) y
+   abajo (tool-strip del composer). Panel acotado al alto real medido
+   (--app-height, visualViewport), celdas/iconos/texto chicos con tope de
+   ancho para que entren mas columnas y filas, scroll interno de la grilla
+   (buscador, categorias, pestanas y cerrar siempre visibles) y, con el
+   panel abierto, se oculta la fila duplicada del composer. */
+.panel{display:none;border-top:1px solid var(--line);background:var(--panel);flex:0 1 auto;min-height:0;height:min(430px,calc(var(--app-height) * .52));max-height:calc(var(--app-height) * .62);overflow:hidden}
+.panel.show{display:flex}
+body.panel-open .tool-strip{display:none}
+.panel-inner{flex:1;min-height:0;width:100%;max-width:900px;margin:0 auto;padding:8px 10px 10px;display:flex;flex-direction:column}
+.panel-tabs{display:flex;gap:6px;margin-bottom:8px;flex:none}
+.panel-tabs button{flex:1;min-width:0;border:1px solid var(--line);background:var(--panel2);border-radius:999px;font-weight:900;padding:7px 4px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .panel-tabs button.active{background:var(--yellow);border-color:var(--yellow)}
-.cat-row{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:8px}
-.cat-row button{flex:none;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:5px 11px;font-weight:900;font-size:13px;min-height:36px}
+.panel-tabs #btnPanelClose{flex:none;width:42px;padding:7px 0;background:var(--panel2)}
+#ptab-emoji,#ptab-sticker,#ptab-fx{flex:1;min-height:0;display:flex;flex-direction:column}
+#ptab-emoji[hidden],#ptab-sticker[hidden],#ptab-fx[hidden]{display:none!important}
+#ptab-emoji>input,#ptab-emoji>#emojiCount,#ptab-sticker>.row,#ptab-fx>p{flex:none}
+.cat-row{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:7px;flex:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cat-row::-webkit-scrollbar{display:none}
+.cat-row button{flex:none;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 10px;font-weight:900;font-size:12.5px;min-height:32px;white-space:nowrap}
 .cat-row button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
-.emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:2px;max-height:138px;overflow-y:auto;padding:2px}
-.emoji-grid button{border:0;background:transparent;font-size:29px;border-radius:12px;padding:5px 0;min-height:46px;line-height:1.2}
+.emoji-grid,.sticker-grid,.fx-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:start;justify-content:center}
+.emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,46px));gap:2px;padding:2px}
+.emoji-grid button{border:0;background:transparent;font-size:24px;border-radius:12px;padding:4px 0;min-height:42px;line-height:1.2}
 .emoji-grid button:active{background:var(--panel2);transform:scale(1.25)}
-.sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;max-height:220px;overflow-y:auto;padding:4px}
-.sticker-pick{border:3px solid #fff;border-radius:20px;padding:10px 4px 7px;display:grid;place-items:center;gap:1px;box-shadow:0 4px 12px rgba(23,32,58,.15)}
-.sticker-pick .se{font-size:46px;line-height:1.1}
-.sticker-pick .sl{font-weight:900;font-size:12.5px;color:#17203a;background:rgba(255,255,255,.85);padding:0 9px;border-radius:999px}
-.sticker-pick img{width:74px;height:74px;object-fit:cover;border-radius:12px}
-.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:196px;overflow-y:auto;padding:4px}
-.fx-pick{border:1px solid var(--line);background:var(--panel2);border-radius:18px;padding:13px 6px;display:grid;place-items:center;gap:4px;font-weight:900;font-size:14px}
-.fx-pick .fe{font-size:36px;line-height:1.1}
+.sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,88px));gap:8px;padding:4px}
+.sticker-pick{border:3px solid #fff;border-radius:16px;padding:7px 3px 5px;display:grid;place-items:center;gap:1px;box-shadow:0 4px 12px rgba(23,32,58,.15);min-height:0}
+.sticker-pick .se{font-size:34px;line-height:1.1}
+.sticker-pick .sl{font-weight:900;font-size:11px;color:#17203a;background:rgba(255,255,255,.85);padding:0 7px;border-radius:999px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sticker-pick img{width:52px;height:52px;object-fit:cover;border-radius:10px}
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,92px));gap:8px;padding:4px}
+.fx-pick{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:8px 4px;display:grid;place-items:center;gap:2px;font-weight:900;font-size:12px;line-height:1.15;min-height:0;overflow-wrap:anywhere}
+.fx-pick .fe{font-size:26px;line-height:1.1}
 .fx-pick:active{transform:scale(.95)}
+@media(max-height:560px){.panel{height:calc(var(--app-height) * .62)}#ptab-fx>p{display:none}.panel-tabs button{padding:5px 4px;font-size:13px}}
 /* ---------- FX overlay ---------- */
 #fxLayer{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
 .fx-p{position:absolute;will-change:transform,opacity}
@@ -387,6 +403,7 @@ textarea{resize:vertical;min-height:84px}
             <button data-ptab="emoji" class="active">😀 Emoticones</button>
             <button data-ptab="sticker">🏷️ Stickers</button>
             <button data-ptab="fx">✨ Efectos</button>
+            <button id="btnPanelClose" aria-label="Cerrar panel" title="Cerrar">✕</button>
           </div>
 
           <div id="ptab-emoji">
@@ -862,6 +879,7 @@ let panelOpen=false,panelTab="emoji";
 function setPanel(open,tab){
   panelOpen=open;if(tab)panelTab=tab;
   $("pickerPanel").classList.toggle("show",open);
+  document.body.classList.toggle("panel-open",open);
   $$(".panel-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.ptab===panelTab));
   ["emoji","sticker","fx"].forEach(t=>$("ptab-"+t).hidden=t!==panelTab);
   $("btnEmoji").classList.toggle("on",open&&panelTab==="emoji");
@@ -873,7 +891,8 @@ function togglePanel(tab){setPanel(!(panelOpen&&panelTab===tab),tab);}
 $("btnEmoji").addEventListener("click",()=>togglePanel("emoji"));
 $("btnSticker").addEventListener("click",()=>togglePanel("sticker"));
 $("btnFx").addEventListener("click",()=>togglePanel("fx"));
-$$(".panel-tabs button").forEach(b=>b.addEventListener("click",()=>setPanel(true,b.dataset.ptab)));
+$$(".panel-tabs button[data-ptab]").forEach(b=>b.addEventListener("click",()=>setPanel(true,b.dataset.ptab)));
+$("btnPanelClose").addEventListener("click",()=>setPanel(false));
 
 /* ---- Emoticones: 1000+ por categorías ---- */
 function range(a,b){const out=[];for(let i=a;i<=b;i++)out.push(String.fromCodePoint(i));return out;}
