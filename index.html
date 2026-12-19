@@ -360,6 +360,45 @@ body.panel-open .tool-strip{display:none}
 @media (prefers-reduced-motion: reduce){
   .shake,#micBtn.recording,#alienBox .hand{animation:none}
 }
+
+/* conecta-py-fix-2026-12-19-juga-al-ingles */
+.eng-path{display:grid;gap:12px}
+.eng-level{border:2px solid var(--line);border-radius:18px;padding:14px;background:var(--panel2)}
+.eng-level.locked{opacity:.62}
+.eng-level h3{display:flex;align-items:center;gap:8px}
+.eng-steps{display:grid;gap:8px;margin-top:10px}
+.eng-step{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:14px;padding:11px 13px;font-weight:800}
+.eng-step .st-ic{font-size:24px;flex:none}
+.eng-step .st-tx{flex:1;min-width:0}
+.eng-step .st-tx small{display:block;color:var(--muted);font-weight:700}
+.eng-step.done{border-color:var(--green)}
+.eng-q{text-align:center}
+.eng-big{font-size:76px;line-height:1.1;margin:8px 0}
+.eng-swatch{width:110px;height:110px;border-radius:24px;margin:10px auto;border:3px solid var(--line);box-shadow:var(--shadow)}
+.eng-prompt{font-size:21px;font-weight:900;margin:6px 0}
+.eng-seq{font-size:clamp(22px,6vw,34px);font-weight:900;letter-spacing:.5px;margin:14px 0;word-break:break-word}
+.eng-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+.eng-opt{border:2px solid var(--line);background:var(--panel2);border-radius:16px;padding:14px 10px;font-weight:900;font-size:18px;min-height:64px}
+.eng-opt .oe{display:block;font-size:34px;line-height:1.15}
+.eng-opt.good{border-color:var(--green);background:color-mix(in srgb,var(--green) 18%,var(--panel))}
+.eng-opt.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--panel))}
+.eng-feedback{font-weight:900;font-size:18px;margin-top:14px;min-height:26px}
+.eng-score{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.eng-score .sc{background:var(--panel2);border:1.5px solid var(--line);border-radius:999px;padding:7px 16px;font-weight:900}
+.eng-score .sc.turn{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 28%,var(--panel))}
+.eng-words{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.eng-chip{border:2px solid var(--sky);background:var(--panel);border-radius:999px;padding:10px 17px;font-weight:900;font-size:18px}
+.eng-chip.used{opacity:.32}
+.eng-built{min-height:58px;border:2px dashed var(--line);border-radius:16px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;font-weight:900;font-size:19px;background:var(--panel2)}
+.eng-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:12px}
+.eng-card{border:1.5px solid var(--line);background:var(--panel2);border-radius:16px;padding:12px 6px;font-weight:900;text-align:center}
+.eng-card .ce{display:block;font-size:40px;line-height:1.15}
+.eng-card small{display:block;color:var(--muted);font-weight:800}
+.eng-count{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.eng-num{border:2px solid var(--line);background:var(--panel2);border-radius:14px;padding:11px 14px;font-weight:900;font-size:18px}
+.eng-progress{height:14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:10px 0}
+.eng-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--yellow));transition:width .3s}
+@media(max-width:480px){.nav button{font-size:13px;padding:8px 2px}.eng-big{font-size:62px}}
 </style>
 </head>
 <body>
@@ -380,6 +419,7 @@ body.panel-open .tool-strip{display:none}
     <button data-view="chat" class="active"><span class="nic">💬</span>Chat</button>
     <button data-view="gente"><span class="nic">🌎</span>Gente</button>
     <button data-view="ajedrez"><span class="nic">♞</span>Ajedrez</button>
+    <button data-view="ingles"><span class="nic">🇬🇧</span>Inglés</button>
     <button data-view="perfil"><span class="nic">👤</span>Perfil</button>
     <button data-view="admin"><span class="nic">🛡️</span>Admin</button>
   </nav>
@@ -555,6 +595,52 @@ body.panel-open .tool-strip{display:none}
           </div>
         </div>
       </div>
+    </section>
+
+
+    <!-- ============ JUGÁ AL INGLÉS ============ -->
+    <section class="view" id="view-ingles">
+      <div class="scroll"><div class="wrap">
+        <div class="card">
+          <h2>🇬🇧 Jugá al Inglés</h2>
+          <p class="muted">Aprendé palabras, colores, números gigantes y oraciones en inglés, paso a paso: <b>😊 Fácil → 😐 Medio → 🔥 Difícil</b>. Tocá 🔊 para escuchar cómo se pronuncia.</p>
+          <div id="engHome"></div>
+        </div>
+        <div class="card" id="engPlayCard" hidden>
+          <div id="engPlay"></div>
+        </div>
+        <div class="card">
+          <h3>🔢 Contar en inglés</h3>
+          <p class="muted">Elegí de cuánto en cuánto querés contar y tocá cada número para escucharlo en inglés.</p>
+          <div class="row" id="engCountBtns" style="margin-top:10px"></div>
+          <div class="eng-count" id="engCountList"></div>
+        </div>
+        <div class="card">
+          <h3>🖼️ Aprender palabras</h3>
+          <p class="muted">Tocá una tarjeta para escuchar la palabra en inglés.</p>
+          <div class="row" id="engWordTabs" style="margin-top:10px"></div>
+          <div class="eng-grid" id="engWordGrid"></div>
+        </div>
+        <div class="card">
+          <h3>⚔️ Desafío de inglés entre niños</h3>
+          <p class="muted">Como el ajedrez: un niño crea el desafío y otro lo acepta. Son <b>20 preguntas</b> en total, una para cada uno por turnos. Gana quien responda bien más preguntas. Si el otro niño no está en línea, el desafío queda esperando.</p>
+          <p style="font-weight:900;margin-top:10px" id="engOnlineStatus">⏳ Conectando al servidor…</p>
+          <label class="field">Nivel del desafío</label>
+          <div class="seg" id="engLevelSeg">
+            <button data-englevel="facil" class="active">😊 Fácil</button>
+            <button data-englevel="medio">😐 Medio</button>
+            <button data-englevel="dificil">🔥 Difícil</button>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn green" id="btnEngCreate">⚔️ Crear desafío de inglés</button>
+          </div>
+          <div id="engGameBox" style="margin-top:14px"></div>
+          <h3 style="margin-top:18px">🇬🇧 Desafíos abiertos</h3>
+          <div id="engOpenList" style="margin-top:10px"><p class="muted">Buscando desafíos…</p></div>
+          <h3 style="margin-top:18px">🎮 Mis desafíos de inglés</h3>
+          <div id="engMyList" style="margin-top:10px"><p class="muted">Todavía no tenés desafíos de inglés.</p></div>
+        </div>
+      </div></div>
     </section>
 
     <!-- ============ PERFIL ============ -->
@@ -3485,6 +3571,762 @@ CP.exitChess=function(announce){
 };
 $("btnExitOnline").addEventListener("click",function(){CP.exitChess(true);newGame();});
 
+/* ---------- Jugá al Inglés (conecta-py-fix-2026-12-19-juga-al-ingles) ---------- */
+var ENG_WORDS={
+ facil:[
+  ["🐶","dog","perro"],["🐱","cat","gato"],["🌳","tree","árbol"],["🏠","house","casa"],
+  ["🍎","apple","manzana"],["☀️","sun","sol"],["🌙","moon","luna"],["💧","water","agua"],
+  ["🐦","bird","pájaro"],["🐟","fish","pez"],["🌸","flower","flor"],["🚗","car","auto"],
+  ["🍌","banana","banana"],["🥛","milk","leche"],["📚","book","libro"],["⚽","ball","pelota"],
+  ["👩","mom","mamá"],["👨","dad","papá"],["👧","girl","niña"],["👦","boy","niño"]],
+ medio:[
+  ["🏫","school","escuela"],["✏️","pencil","lápiz"],["🎒","backpack","mochila"],["🌧️","rain","lluvia"],
+  ["❄️","snow","nieve"],["🔥","fire","fuego"],["⭐","star","estrella"],["🌈","rainbow","arcoíris"],
+  ["🦁","lion","león"],["🐘","elephant","elefante"],["🦋","butterfly","mariposa"],["🐢","turtle","tortuga"],
+  ["🍞","bread","pan"],["🧀","cheese","queso"],["🥚","egg","huevo"],["🍓","strawberry","frutilla"],
+  ["👁️","eye","ojo"],["👂","ear","oreja"],["🦶","foot","pie"],["🖐️","hand","mano"]],
+ dificil:[
+  ["🚀","rocket","cohete"],["🌍","planet","planeta"],["🏔️","mountain","montaña"],["🌊","ocean","océano"],
+  ["🦒","giraffe","jirafa"],["🐊","crocodile","cocodrilo"],["🦉","owl","búho"],["🐧","penguin","pingüino"],
+  ["👩‍⚕️","doctor","doctora"],["👨‍🏫","teacher","maestro"],["🚒","fire truck","camión de bomberos"],["✈️","airplane","avión"],
+  ["🎸","guitar","guitarra"],["🎹","piano","piano"],["🏰","castle","castillo"],["🌉","bridge","puente"],
+  ["🍍","pineapple","piña"],["🥑","avocado","aguacate"],["🧭","compass","brújula"],["🔭","telescope","telescopio"]]
+};
+var ENG_COLORS=[
+ ["🔴","red","rojo","#e03131"],["🔵","blue","azul","#1971c2"],["🟢","green","verde","#2f9e44"],
+ ["🟡","yellow","amarillo","#f08c00"],["🟠","orange","naranja","#e8590c"],["🟣","purple","morado","#7048e8"],
+ ["🩷","pink","rosado","#e64980"],["⚫","black","negro","#212529"],["⚪","white","blanco","#f8f9fa"],
+ ["🟤","brown","marrón","#8d5a2b"],["🩵","light blue","celeste","#4dabf7"],["🩶","gray","gris","#868e96"]];
+var ENG_SENT={
+ facil:[
+  ["I see a cat","Yo veo un gato","🐱"],["I like apples","Me gustan las manzanas","🍎"],
+  ["The dog is big","El perro es grande","🐶"],["I am happy","Estoy feliz","😊"],
+  ["This is my house","Esta es mi casa","🏠"],["I drink water","Yo tomo agua","💧"],
+  ["The sun is yellow","El sol es amarillo","☀️"],["I love my mom","Quiero a mi mamá","👩"],
+  ["The bird can fly","El pájaro puede volar","🐦"],["I have a ball","Tengo una pelota","⚽"]],
+ medio:[
+  ["I go to school every day","Voy a la escuela todos los días","🏫"],
+  ["My sister reads a book","Mi hermana lee un libro","📚"],
+  ["The elephant is very big","El elefante es muy grande","🐘"],
+  ["We play football in the park","Jugamos al fútbol en el parque","⚽"],
+  ["She drinks milk in the morning","Ella toma leche a la mañana","🥛"],
+  ["The rainbow has many colors","El arcoíris tiene muchos colores","🌈"],
+  ["I can count to one hundred","Puedo contar hasta cien","🔢"],
+  ["My dog runs very fast","Mi perro corre muy rápido","🐶"],
+  ["We eat bread and cheese","Comemos pan y queso","🍞"],
+  ["The stars shine at night","Las estrellas brillan de noche","⭐"]],
+ dificil:[
+  ["The rocket flies to the moon","El cohete vuela a la luna","🚀"],
+  ["My teacher helps me learn English","Mi maestra me ayuda a aprender inglés","👨‍🏫"],
+  ["We count by thousands together","Contamos de mil en mil juntos","🔢"],
+  ["The giraffe eats leaves from the tree","La jirafa come hojas del árbol","🦒"],
+  ["I want to travel around the world","Quiero viajar por todo el mundo","🌍"],
+  ["The castle is on the mountain","El castillo está en la montaña","🏰"],
+  ["She plays the guitar very well","Ella toca la guitarra muy bien","🎸"],
+  ["One million is a very big number","Un millón es un número muy grande","💯"],
+  ["The penguin swims in cold water","El pingüino nada en agua fría","🐧"],
+  ["We learn new words every day","Aprendemos palabras nuevas cada día","🇬🇧"]]
+};
+/* pasos de conteo por nivel: [paso, hasta] */
+var ENG_COUNT={
+ facil:[[1,20],[10,100]],
+ medio:[[100,1000],[1000,10000]],
+ dificil:[[10000,100000],[100000,1000000],[1000000,10000000]]
+};
+var ENG_LEVELS=[
+ {id:"facil",name:"😊 Fácil",desc:"Palabras, colores, contar hasta 100 y oraciones cortas.",
+  steps:[["🖼️","Palabras y colores","dog, cat, red, blue…"],
+         ["🔢","Números hasta 100","de 10 en 10: 10, 20, 30…"],
+         ["💬","Oraciones cortas","I see a cat"]]},
+ {id:"medio",name:"😐 Medio",desc:"Palabras nuevas, contar hasta 10.000 y oraciones más largas.",
+  steps:[["🖼️","Palabras nuevas","school, rainbow, elephant…"],
+         ["🔢","Números hasta 10.000","de 100 en 100 y de 1.000 en 1.000"],
+         ["💬","Oraciones más largas","I go to school every day"]]},
+ {id:"dificil",name:"🔥 Difícil",desc:"Palabras difíciles, contar hasta millones y oraciones completas.",
+  steps:[["🖼️","Palabras difíciles","rocket, giraffe, telescope…"],
+         ["🔢","Números gigantes","de 10.000, de 100.000 y de 1.000.000 en 1.000.000"],
+         ["💬","Oraciones completas","The rocket flies to the moon"]]}
+];
+function engShuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function engPick(a){return a[Math.floor(Math.random()*a.length)];}
+function fmtNum(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,".");}
+var ENG_ONES=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+var ENG_TENS=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+function engUnder1000(n){
+  var parts=[];
+  if(n>=100){parts.push(ENG_ONES[Math.floor(n/100)]+" hundred");n=n%100;}
+  if(n>=20){var t=ENG_TENS[Math.floor(n/10)];if(n%10)t+="-"+ENG_ONES[n%10];parts.push(t);}
+  else if(n>0)parts.push(ENG_ONES[n]);
+  return parts.join(" ");
+}
+function numEn(n){
+  if(n===0)return "zero";
+  var parts=[];
+  var millions=Math.floor(n/1000000),thousands=Math.floor((n%1000000)/1000),rest=n%1000;
+  if(millions)parts.push(engUnder1000(millions)+" million");
+  if(thousands)parts.push(engUnder1000(thousands)+" thousand");
+  if(rest)parts.push(engUnder1000(rest));
+  return parts.join(" ");
+}
+function speakEn(text){
+  try{
+    if(!("speechSynthesis" in window))return;
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang="en-US";u.rate=0.85;
+    var voices=speechSynthesis.getVoices()||[];
+    var v=voices.filter(function(x){return /^en[-_]US/i.test(x.lang);})[0]
+        ||voices.filter(function(x){return /^en/i.test(x.lang);})[0];
+    if(v)u.voice=v;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function engOpts(correct,pool,labelFn){
+  var others=engShuffle(pool.filter(function(x){return x!==correct;})).slice(0,3);
+  var all=engShuffle([correct].concat(others));
+  return {options:all.map(labelFn),answer:all.indexOf(correct)};
+}
+function makeWordQ(level){
+  var w=engPick(ENG_WORDS[level]);
+  if(Math.random()<0.4){
+    var o=engOpts(w,ENG_WORDS[level],function(x){return {label:x[1],emoji:x[0]};});
+    return {type:"listen",prompt:"🔊 Escuchá y tocá la palabra",emoji:"🎧",speak:w[1],
+      options:o.options,answer:o.answer,hint:"Significa «"+w[2]+"» "+w[0],
+      correctLabel:w[0]+" "+w[1]+" = "+w[2]};
+  }
+  var o2=engOpts(w,ENG_WORDS[level],function(x){return {label:x[1]};});
+  return {type:"word",prompt:"¿Cómo se dice «"+w[2]+"» en inglés?",emoji:w[0],speak:w[1],
+    options:o2.options,answer:o2.answer,hint:"Empieza con la letra «"+w[1][0].toUpperCase()+"»",
+    correctLabel:w[0]+" "+w[1]+" = "+w[2]};
+}
+function makeColorQ(){
+  var c=engPick(ENG_COLORS);
+  var o=engOpts(c,ENG_COLORS,function(x){return {label:x[1]};});
+  return {type:"color",prompt:"¿Qué color es este en inglés?",color:c[3],speak:c[1],
+    options:o.options,answer:o.answer,hint:"En español es «"+c[2]+"»",
+    correctLabel:c[0]+" "+c[1]+" = "+c[2]};
+}
+function makeSeqQ(level){
+  var cfg=engPick(ENG_COUNT[level]);
+  var step=cfg[0],max=cfg[1];
+  var slots=Math.floor(max/step);
+  var startIdx=1+Math.floor(Math.random()*Math.max(1,slots-5));
+  var seq=[];for(var i=0;i<5;i++)seq.push((startIdx+i)*step);
+  var miss=1+Math.floor(Math.random()*4);
+  var ans=seq[miss];
+  var cand=[ans,ans+step,ans-step,ans+2*step].filter(function(x){return x>0;});
+  while(cand.length<4)cand.push(ans+(cand.length+1)*step);
+  cand=cand.slice(0,4);
+  var opts=engShuffle(cand);
+  var shown=seq.map(function(x,i){return i===miss?"❓":fmtNum(x);}).join(" · ");
+  return {type:"seq",prompt:"Contando de "+fmtNum(step)+" en "+fmtNum(step)+", ¿qué número falta?",
+    seq:shown,speak:seq.map(function(x){return numEn(x);}).join(", "),
+    options:opts.map(function(x){return {label:fmtNum(x)};}),answer:opts.indexOf(ans),
+    hint:"Sumá "+fmtNum(step)+" al número de antes: "+fmtNum(seq[miss-1])+" + "+fmtNum(step),
+    correctLabel:fmtNum(ans)+" = "+numEn(ans)};
+}
+function makeNumWordQ(level){
+  var cfg=engPick(ENG_COUNT[level]);
+  var step=cfg[0],max=cfg[1];
+  var n=step*(1+Math.floor(Math.random()*(max/step)));
+  var cand=[n,n+step,n-step>0?n-step:n+2*step,n+2*step];
+  var seen={},uniq=[];
+  cand.forEach(function(x){if(!seen[x]){seen[x]=1;uniq.push(x);}});
+  while(uniq.length<4){var x=n+(uniq.length+2)*step;if(!seen[x]){seen[x]=1;uniq.push(x);}}
+  var opts=engShuffle(uniq.slice(0,4));
+  return {type:"numword",prompt:"¿Cómo se dice "+fmtNum(n)+" en inglés?",emoji:"🔢",speak:numEn(n),
+    options:opts.map(function(x){return {label:numEn(x)};}),answer:opts.indexOf(n),
+    hint:"Escuchalo con 🔊 y fijate en la primera palabra",
+    correctLabel:fmtNum(n)+" = "+numEn(n)};
+}
+function makeSentQ(level){
+  var s=engPick(ENG_SENT[level]);
+  var words=s[0].split(" ");
+  return {type:"sentence",prompt:"Formá la oración en inglés tocando las palabras en orden",
+    emoji:s[2],meaning:s[1],words:engShuffle(words),sentence:s[0],speak:s[0],
+    hint:"La primera palabra es «"+words[0]+"». Significa: "+s[1],
+    correctLabel:"“"+s[0]+"” = "+s[1]};
+}
+function makeEngQuestion(level,kind){
+  if(kind==="words")return Math.random()<0.35?makeColorQ():makeWordQ(level);
+  if(kind==="numbers")return Math.random()<0.6?makeSeqQ(level):makeNumWordQ(level);
+  if(kind==="sentences")return makeSentQ(level);
+  var r=Math.random();
+  if(r<0.34)return makeWordQ(level);
+  if(r<0.5)return makeColorQ();
+  if(r<0.78)return Math.random()<0.6?makeSeqQ(level):makeNumWordQ(level);
+  return makeSentQ(level);
+}
+function makeEngQuestions(level,count){
+  var qs=[],guard=0;
+  while(qs.length<count&&guard++<500){
+    var q=makeEngQuestion(level,"mix");
+    var key=q.type+"|"+q.prompt+"|"+q.correctLabel;
+    if(qs.some(function(x){return x._key===key;}))continue;
+    q._key=key;qs.push(q);
+  }
+  qs.forEach(function(q){delete q._key;});
+  return qs;
+}
+/* máquina de estados del desafío: 20 preguntas, turnos alternados */
+function engApplyAnswer(game,uid,correct){
+  if(!game||game.status!=="playing")return null;
+  if(game.turn!==uid)return null;
+  if(game.idx>=(game.questions||[]).length)return null;
+  var g=JSON.parse(JSON.stringify(game));
+  if(uid===g.host){if(correct)g.scoreHost=(g.scoreHost||0)+1;}
+  else if(uid===g.guest){if(correct)g.scoreGuest=(g.scoreGuest||0)+1;}
+  else return null;
+  g.answers=(g.answers||[]).concat([{by:uid,correct:!!correct,idx:g.idx}]);
+  g.idx=g.idx+1;
+  if(g.idx>=g.questions.length){
+    g.status="finished";
+    g.winner=g.scoreHost>g.scoreGuest?g.host:(g.scoreGuest>g.scoreHost?g.guest:"tie");
+    g.turn=null;
+  }else{
+    g.turn=uid===g.host?g.guest:g.host;
+  }
+  return g;
+}
+window.CPEnglishLogic={numEn:numEn,fmtNum:fmtNum,makeSeqQ:makeSeqQ,makeEngQuestions:makeEngQuestions,
+  makeEngQuestion:makeEngQuestion,engApplyAnswer:engApplyAnswer,ENG_COUNT:ENG_COUNT};
+
+/* ----- progreso local por niveles ----- */
+function engProgress(){
+  try{return JSON.parse(localStorage.getItem("cpEngProgress")||"{}");}catch(e){return {};}
+}
+function engSaveProgress(p){try{localStorage.setItem("cpEngProgress",JSON.stringify(p));}catch(e){}}
+function engLevelUnlocked(p,li){
+  if(p.unlockAll)return true;
+  if(li===0)return true;
+  var prev=ENG_LEVELS[li-1].id;
+  return [0,1,2].every(function(s){return p[prev+"-"+s];});
+}
+function engStepUnlocked(p,li,si){
+  if(!engLevelUnlocked(p,li))return false;
+  if(p.unlockAll||si===0)return true;
+  return !!p[ENG_LEVELS[li].id+"-"+(si-1)];
+}
+var ENG_STEP_KIND=["words","numbers","sentences"];
+function renderEngHome(){
+  var box=$("engHome");if(!box)return;
+  var p=engProgress();
+  var html='<div class="eng-path" style="margin-top:14px">';
+  ENG_LEVELS.forEach(function(lv,li){
+    var unlocked=engLevelUnlocked(p,li);
+    html+='<div class="eng-level'+(unlocked?"":" locked")+'"><h3>'+lv.name+(unlocked?"":" 🔒")+'</h3>'
+      +'<p class="muted">'+escHtml(lv.desc)+'</p><div class="eng-steps">';
+    lv.steps.forEach(function(st,si){
+      var done=p[lv.id+"-"+si];
+      var can=engStepUnlocked(p,li,si);
+      html+='<button class="eng-step'+(done?" done":"")+'" data-eng-step="'+li+"-"+si+'" '+(can?"":"disabled")+'>'
+        +'<span class="st-ic">'+st[0]+'</span><span class="st-tx">Paso '+(si+1)+": "+escHtml(st[1])
+        +'<small>'+escHtml(st[2])+'</small></span><span>'+(done?"⭐⭐⭐":can?"▶️":"🔒")+'</span></button>';
+    });
+    html+='</div></div>';
+  });
+  html+='</div>';
+  if(!p.unlockAll)html+='<p style="margin-top:10px"><button class="btn small ghost" id="engUnlockAll">👨‍👩‍👧 Soy papá/mamá: desbloquear todos los niveles</button></p>';
+  box.innerHTML=html;
+  $$("#engHome [data-eng-step]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var parts=b.dataset.engStep.split("-");
+      startEngPractice(+parts[0],+parts[1]);
+    });
+  });
+  var ub=$("engUnlockAll");
+  if(ub)ub.addEventListener("click",function(){
+    var pp=engProgress();pp.unlockAll=true;engSaveProgress(pp);renderEngHome();
+    toast("🔓 Todos los niveles de inglés desbloqueados.");
+  });
+}
+/* ----- práctica solo ----- */
+var engPractice=null;
+function startEngPractice(li,si){
+  var lv=ENG_LEVELS[li];
+  var kind=ENG_STEP_KIND[si];
+  var qs=[],guard=0;
+  while(qs.length<8&&guard++<300){
+    var q=makeEngQuestion(lv.id,kind);
+    var key=q.type+"|"+q.prompt+"|"+q.correctLabel;
+    if(qs.some(function(x){return x._key===key;}))continue;
+    q._key=key;qs.push(q);
+  }
+  qs.forEach(function(q){delete q._key;});
+  engPractice={li:li,si:si,level:lv.id,qs:qs,idx:0,score:0,tried:false};
+  $("engPlayCard").hidden=false;
+  renderEngPractice();
+  $("engPlayCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function engQuestionHtml(q){
+  var html='<p class="eng-prompt">'+escHtml(q.prompt)+'</p>';
+  if(q.emoji)html+='<div class="eng-big">'+q.emoji+'</div>';
+  if(q.color)html+='<div class="eng-swatch" style="background:'+escHtml(q.color)+'"></div>';
+  if(q.seq)html+='<div class="eng-seq">'+escHtml(q.seq)+'</div>';
+  if(q.meaning)html+='<p class="muted">Significa: '+escHtml(q.meaning)+'</p>';
+  if(q.speak)html+='<p style="margin:8px 0"><button class="btn small green" data-eng-speak>🔊 Escuchar en inglés</button></p>';
+  return html;
+}
+function bindEngSpeak(root,q){
+  var b=root.querySelector("[data-eng-speak]");
+  if(b)b.addEventListener("click",function(){speakEn(q.speak);});
+}
+function renderEngPractice(){
+  var box=$("engPlay");if(!box||!engPractice)return;
+  var pr=engPractice;
+  if(pr.idx>=pr.qs.length){
+    var p=engProgress();
+    p[pr.level+"-"+pr.si]=true;engSaveProgress(p);renderEngHome();
+    var nextMsg="";
+    if(pr.si<2)nextMsg="Se desbloqueó el paso "+(pr.si+2)+".";
+    else if(pr.li<2)nextMsg="¡Se desbloqueó el nivel "+ENG_LEVELS[pr.li+1].name+"!";
+    else nextMsg="¡Completaste todo el camino hasta el nivel Difícil! 🏆";
+    box.innerHTML='<div class="eng-q"><div class="eng-big">🎉</div>'
+      +'<p class="eng-prompt">¡Muy bien'+(profile.name?", "+escHtml(profile.name):"")+'! ⭐ '+pr.score+" de "+pr.qs.length+" a la primera.</p>"
+      +'<p class="muted">'+escHtml(nextMsg)+'</p>'
+      +'<div class="row" style="justify-content:center;margin-top:14px">'
+      +'<button class="btn green" id="engAgain">🔄 Practicar otra vez</button>'
+      +'<button class="btn ghost" id="engClosePlay">✅ Listo</button></div></div>';
+    $("engAgain").addEventListener("click",function(){startEngPractice(pr.li,pr.si);});
+    $("engClosePlay").addEventListener("click",function(){$("engPlayCard").hidden=true;engPractice=null;});
+    speakEn("Great job!");
+    return;
+  }
+  var q=pr.qs[pr.idx];
+  pr.tried=false;
+  var html='<div class="eng-q"><p class="muted" style="font-weight:900">'
+    +ENG_LEVELS[pr.li].name+" · Paso "+(pr.si+1)+" · Pregunta "+(pr.idx+1)+" de "+pr.qs.length
+    +" · ⭐ "+pr.score+'</p>'
+    +'<div class="eng-progress"><i style="width:'+Math.round(pr.idx/pr.qs.length*100)+'%"></i></div>'
+    +engQuestionHtml(q)+'<div id="engAnswerZone"></div>'
+    +'<p class="eng-feedback" id="engFeedback"></p>'
+    +'<div class="row" style="justify-content:center;margin-top:8px">'
+    +'<button class="btn small ghost" id="engHint">💡 Ayuda</button>'
+    +'<button class="btn small ghost" id="engQuit">🚪 Salir</button></div></div>';
+  box.innerHTML=html;
+  bindEngSpeak(box,q);
+  if(q.type==="listen")setTimeout(function(){speakEn(q.speak);},350);
+  $("engQuit").addEventListener("click",function(){$("engPlayCard").hidden=true;engPractice=null;});
+  $("engHint").addEventListener("click",function(){
+    $("engFeedback").textContent="💡 "+q.hint;
+    if(q.speak)speakEn(q.speak);
+  });
+  renderEngAnswerZone($("engAnswerZone"),q,function(correct,firstTry){
+    if(correct&&firstTry)pr.score++;
+    $("engFeedback").textContent=correct
+      ?"🎉 ¡Correcto! "+q.correctLabel
+      :"💡 La respuesta era: "+q.correctLabel;
+    if(q.speak)speakEn(q.speak);
+    var zone=$("engAnswerZone");
+    var nb=document.createElement("button");
+    nb.className="btn green";nb.style.marginTop="12px";
+    nb.textContent=pr.idx+1>=pr.qs.length?"🏁 Terminar":"➡️ Siguiente pregunta";
+    nb.addEventListener("click",function(){pr.idx++;renderEngPractice();});
+    zone.appendChild(nb);
+    nb.focus();
+  },true);
+}
+/* zona de respuesta compartida práctica/desafío.
+   practice=true: deja reintentar con ayuda. onDone(correct, firstTry) */
+function renderEngAnswerZone(zone,q,onDone,practice){
+  zone.innerHTML="";
+  var attempts=0,done=false;
+  if(q.type==="sentence"){
+    var built=[];
+    var builtBox=document.createElement("div");builtBox.className="eng-built";
+    builtBox.textContent="Tocá las palabras en orden…";
+    var wordsBox=document.createElement("div");wordsBox.className="eng-words";
+    var btnRow=document.createElement("div");btnRow.className="row";
+    btnRow.style.justifyContent="center";
+    var checkBtn=document.createElement("button");checkBtn.className="btn green";
+    checkBtn.textContent="✅ Revisar oración";
+    var clearBtn=document.createElement("button");clearBtn.className="btn ghost";
+    clearBtn.textContent="↩️ Borrar";
+    function paint(){
+      builtBox.textContent=built.length?built.map(function(i){return q.words[i];}).join(" "):"Tocá las palabras en orden…";
+      Array.prototype.forEach.call(wordsBox.children,function(ch,i){
+        ch.classList.toggle("used",built.indexOf(i)>=0);
+        ch.disabled=built.indexOf(i)>=0||done;
+      });
+      checkBtn.disabled=done||built.length!==q.words.length;
+    }
+    q.words.forEach(function(w,i){
+      var b=document.createElement("button");b.className="eng-chip";b.textContent=w;
+      b.addEventListener("click",function(){if(built.indexOf(i)<0){built.push(i);paint();}});
+      wordsBox.appendChild(b);
+    });
+    clearBtn.addEventListener("click",function(){built=[];paint();});
+    checkBtn.addEventListener("click",function(){
+      if(done)return;
+      attempts++;
+      var sentence=built.map(function(i){return q.words[i];}).join(" ");
+      var correct=sentence===q.sentence;
+      if(correct||!practice){
+        done=true;paint();checkBtn.disabled=true;clearBtn.disabled=true;
+        onDone(correct,attempts===1);
+      }else{
+        var fb=$("engFeedback")||$("engGameFeedback");
+        if(fb)fb.textContent="💡 Casi… "+q.hint+" Probá de nuevo.";
+        built=[];paint();
+        if(attempts>=2&&practice){
+          var showBtn=document.createElement("button");
+          showBtn.className="btn small ghost";showBtn.textContent="👀 Ver la oración correcta";
+          showBtn.addEventListener("click",function(){
+            if(done)return;done=true;paint();
+            onDone(false,false);
+          });
+          btnRow.appendChild(showBtn);
+        }
+      }
+    });
+    btnRow.appendChild(checkBtn);btnRow.appendChild(clearBtn);
+    zone.appendChild(builtBox);zone.appendChild(wordsBox);zone.appendChild(btnRow);
+    paint();
+    return;
+  }
+  var opts=document.createElement("div");opts.className="eng-opts";
+  q.options.forEach(function(op,i){
+    var b=document.createElement("button");b.className="eng-opt";
+    b.innerHTML=(op.emoji?'<span class="oe">'+op.emoji+"</span>":"")+escHtml(op.label);
+    b.addEventListener("click",function(){
+      if(done)return;
+      attempts++;
+      var correct=i===q.answer;
+      if(correct){
+        done=true;b.classList.add("good");
+        Array.prototype.forEach.call(opts.children,function(ch){ch.disabled=true;});
+        onDone(true,attempts===1);
+      }else if(practice){
+        b.classList.add("bad");b.disabled=true;
+        var fb=$("engFeedback");
+        if(fb)fb.textContent="💡 Ese no es. "+q.hint+" ¡Probá otra vez!";
+        if(attempts>=3){
+          done=true;
+          Array.prototype.forEach.call(opts.children,function(ch,j){
+            ch.disabled=true;if(j===q.answer)ch.classList.add("good");
+          });
+          onDone(false,false);
+        }
+      }else{
+        done=true;b.classList.add("bad");
+        Array.prototype.forEach.call(opts.children,function(ch,j){
+          ch.disabled=true;if(j===q.answer)ch.classList.add("good");
+        });
+        onDone(false,false);
+      }
+    });
+    opts.appendChild(b);
+  });
+  zone.appendChild(opts);
+}
+/* ----- contar / aprender palabras ----- */
+function renderEngCount(step){
+  var btns=$("engCountBtns"),list=$("engCountList");
+  if(!btns||!list)return;
+  var steps=[10,100,1000,10000,100000,1000000];
+  btns.innerHTML=steps.map(function(s){
+    return '<button class="btn small '+(s===step?"green":"ghost")+'" data-eng-count="'+s+'">de '+fmtNum(s)+' en '+fmtNum(s)+'</button>';
+  }).join("");
+  $$("#engCountBtns [data-eng-count]").forEach(function(b){
+    b.addEventListener("click",function(){renderEngCount(+b.dataset.engCount);});
+  });
+  var html="";
+  for(var i=1;i<=10;i++){
+    var n=i*step;
+    html+='<button class="eng-num" data-eng-num="'+n+'">🔊 '+fmtNum(n)+'<br><small>'+escHtml(numEn(n))+'</small></button>';
+  }
+  list.innerHTML=html;
+  $$("#engCountList [data-eng-num]").forEach(function(b){
+    b.addEventListener("click",function(){speakEn(numEn(+b.dataset.engNum));});
+  });
+}
+function renderEngWords(level){
+  var tabs=$("engWordTabs"),grid=$("engWordGrid");
+  if(!tabs||!grid)return;
+  tabs.innerHTML=ENG_LEVELS.map(function(lv){
+    return '<button class="btn small '+(lv.id===level?"green":"ghost")+'" data-eng-words="'+lv.id+'">'+lv.name+'</button>';
+  }).join("")+'<button class="btn small '+(level==="colors"?"green":"ghost")+'" data-eng-words="colors">🎨 Colores</button>';
+  $$("#engWordTabs [data-eng-words]").forEach(function(b){
+    b.addEventListener("click",function(){renderEngWords(b.dataset.engWords);});
+  });
+  var items=level==="colors"
+    ?ENG_COLORS.map(function(c){return [c[0],c[1],c[2]];})
+    :ENG_WORDS[level];
+  grid.innerHTML=items.map(function(w,i){
+    return '<button class="eng-card" data-eng-word="'+i+'"><span class="ce">'+w[0]+'</span>'
+      +escHtml(w[1])+'<small>'+escHtml(w[2])+'</small></button>';
+  }).join("");
+  $$("#engWordGrid [data-eng-word]").forEach(function(b){
+    b.addEventListener("click",function(){speakEn(items[+b.dataset.engWord][1]);});
+  });
+}
+renderEngHome();renderEngCount(10);renderEngWords("facil");
+
+/* ----- desafío de inglés online (20 preguntas, turnos alternados) ----- */
+var engOpenGames={},engMyGames={},engGameId=null,engGameData=null,unsubEngGame=null;
+var engChosenLevel="facil",engCreating=false;
+$$("#engLevelSeg button").forEach(function(b){
+  b.addEventListener("click",function(){
+    engChosenLevel=b.dataset.englevel;
+    $$("#engLevelSeg button").forEach(function(x){x.classList.toggle("active",x===b);});
+  });
+});
+function engLevelName(id){
+  var lv=ENG_LEVELS.filter(function(x){return x.id===id;})[0];
+  return lv?lv.name:id;
+}
+function engSetStatus(){
+  var el=$("engOnlineStatus");if(!el)return;
+  el.textContent=CP.ready
+    ?"🟢 Servidor conectado: podés crear o aceptar desafíos de inglés."
+    :"📴 Sin conexión: la práctica sola funciona igual; el desafío necesita internet.";
+}
+function deleteEngGame(gid,label){
+  if(!confirm("🗑️ ¿Borrar "+label+"? No se puede deshacer."))return;
+  CP.db.collection("englishGames").doc(gid).delete().then(function(){
+    delete engOpenGames[gid];delete engMyGames[gid];
+    if(engGameId===gid)closeEngGame();
+    renderEngLists();toast("🗑️ Desafío de inglés borrado.");
+  }).catch(function(){toast("📴 No se pudo borrar. Probá de nuevo.");});
+}
+function renderEngLists(){
+  engSetStatus();
+  var now=Date.now();
+  var open=Object.keys(engOpenGames).map(function(k){return engOpenGames[k];})
+    .filter(function(g){return g.status==="open"&&g.host!==CP.uid&&!CP.blockedIds.has(g.host)
+      &&(now-(g.createdAt||0))<86400000;})
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  var box=$("engOpenList");
+  if(box){
+    box.innerHTML=!CP.ready?'<p class="muted">Sin conexión: los desafíos online no están disponibles.</p>'
+      :open.length?open.map(function(g){
+        return '<div class="person"><span class="avatar">🇬🇧</span><div class="info"><b>'
+          +escHtml(g.hostName||"Jugador")+' te desafía al inglés</b>'
+          +'<div class="muted" style="font-size:14px">Nivel '+escHtml(engLevelName(g.level))
+          +' · 20 preguntas por turnos</div></div>'
+          +'<div class="acts"><button class="btn small green" data-eng-accept="'+escHtml(g.id)+'">⚔️ Aceptar desafío</button>'
+          +'<button class="btn small ghost" data-eng-delete="'+escHtml(g.id)+'" data-eng-label="el desafío de '+escHtml(g.hostName||"Jugador")+'">🗑️ Borrar</button></div></div>';
+      }).join(""):'<p class="muted">No hay desafíos abiertos. Creá uno y avisale a otro niño que lo acepte.</p>';
+    $$("#engOpenList [data-eng-accept]").forEach(function(b){
+      b.addEventListener("click",function(){acceptEngChallenge(b.dataset.engAccept);});
+    });
+    $$("#engOpenList [data-eng-delete]").forEach(function(b){
+      b.addEventListener("click",function(){deleteEngGame(b.dataset.engDelete,b.dataset.engLabel);});
+    });
+  }
+  var mine=Object.keys(engMyGames).map(function(k){return engMyGames[k];})
+    .sort(function(a,b){return (b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0);})
+    .slice(0,10);
+  var mbox=$("engMyList");
+  if(mbox){
+    mbox.innerHTML=mine.length?mine.map(function(g){
+      var rival=g.host===CP.uid?(g.guestName||"esperando rival"):(g.hostName||"rival");
+      var st=g.status==="open"?"⏳ Esperando que otro niño acepte"
+        :g.status==="finished"?"🏁 Terminado":"🎮 En juego · pregunta "+Math.min((g.idx||0)+1,20)+" de 20";
+      return '<div class="person"><span class="avatar">🇬🇧</span><div class="info"><b>'
+        +escHtml(g.hostName||"Jugador")+' vs '+escHtml(g.guestName||"esperando rival")+'</b>'
+        +'<div class="muted" style="font-size:14px">'+st+' · Nivel '+escHtml(engLevelName(g.level))
+        +' · ⭐ '+(g.scoreHost||0)+" - "+(g.scoreGuest||0)+'</div></div>'
+        +'<div class="acts"><button class="btn small" data-eng-open="'+escHtml(g.id)+'">Abrir</button>'
+        +'<button class="btn small ghost" data-eng-del-mine="'+escHtml(g.id)+'" data-eng-label="el desafío contra '+escHtml(rival)+'">🗑️ Borrar</button></div></div>';
+    }).join(""):'<p class="muted">Todavía no tenés desafíos de inglés.</p>';
+    $$("#engMyList [data-eng-open]").forEach(function(b){
+      b.addEventListener("click",function(){openEngGame(b.dataset.engOpen,true);});
+    });
+    $$("#engMyList [data-eng-del-mine]").forEach(function(b){
+      b.addEventListener("click",function(){deleteEngGame(b.dataset.engDelMine,b.dataset.engLabel);});
+    });
+  }
+}
+$("btnEngCreate").addEventListener("click",function(){
+  if(!CP.ready){toast("📴 Sin conexión: no se puede crear el desafío.");return;}
+  if(engCreating)return;
+  var myOpen=Object.keys(engMyGames).map(function(k){return engMyGames[k];})
+    .filter(function(g){return g.status==="open"&&g.host===CP.uid;})
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  if(myOpen.length){
+    toast("⚔️ Ya tenés un desafío de inglés abierto. Te llevo a ese.");
+    openEngGame(myOpen[0].id,true);return;
+  }
+  engCreating=true;setTimeout(function(){engCreating=false;},4000);
+  if(!profile.name)toast("👤 Consejo: poné tu nombre en Perfil para que te reconozcan.");
+  CP.db.collection("englishGames").add({
+    host:CP.uid,guest:null,hostName:myName(),guestName:null,
+    level:engChosenLevel,status:"open",
+    questions:makeEngQuestions(engChosenLevel,20),
+    idx:0,turn:null,scoreHost:0,scoreGuest:0,answers:[],winner:null,lastResult:null,
+    createdAt:Date.now(),updatedAt:Date.now()
+  }).then(function(ref){
+    engCreating=false;
+    toast("⚔️ ¡Desafío de inglés creado! Cuando otro niño lo acepte, empieza: 20 preguntas por turnos.");
+    openEngGame(ref.id,true);
+  }).catch(function(err){console.warn(err);toast("📴 No se pudo crear el desafío.");});
+});
+function acceptEngChallenge(gid){
+  var ref=CP.db.collection("englishGames").doc(gid);
+  CP.db.runTransaction(function(tx){
+    return tx.get(ref).then(function(doc){
+      if(!doc.exists)throw new Error("gone");
+      var d=doc.data();
+      if(d.status!=="open"||d.guest)throw new Error("taken");
+      tx.update(ref,{guest:CP.uid,guestName:myName(),status:"playing",
+        turn:d.host,updatedAt:Date.now()});
+    });
+  }).then(function(){
+    toast("⚔️ ¡Desafío aceptado! Empieza el otro niño y después te toca a vos, pregunta por pregunta.");
+    openEngGame(gid,true);
+  }).catch(function(err){
+    console.warn(err);
+    toast(err&&err.message==="taken"?"🇬🇧 Ese desafío ya lo aceptó otro niño.":"📴 No se pudo aceptar el desafío.");
+  });
+}
+function closeEngGame(){
+  engGameId=null;engGameData=null;
+  if(unsubEngGame){unsubEngGame();unsubEngGame=null;}
+  var box=$("engGameBox");if(box)box.innerHTML="";
+}
+function openEngGame(gid,goToView){
+  engGameId=gid;
+  if(unsubEngGame)unsubEngGame();
+  unsubEngGame=CP.db.collection("englishGames").doc(gid).onSnapshot(function(doc){
+    if(!doc.exists){toast("🇬🇧 Ese desafío ya no existe.");closeEngGame();renderEngLists();return;}
+    var g=doc.data();g.id=doc.id;
+    var wasOpen=engGameData&&engGameData.status==="open";
+    engGameData=g;
+    renderEngGame();
+    if(wasOpen&&g.status==="playing")toast("⚔️ ¡Aceptaron tu desafío de inglés! A jugar.");
+  },function(err){console.warn("englishGame",err);toast("📴 Se cortó la conexión del desafío.");});
+  if(goToView){
+    showView("ingles");
+    setTimeout(function(){
+      var b=$("engGameBox");if(b&&b.scrollIntoView)b.scrollIntoView({behavior:"smooth",block:"start"});
+    },80);
+  }
+}
+function submitEngAnswer(correct){
+  var g=engGameData;if(!g||!engGameId)return;
+  var q=g.questions[g.idx];
+  var ref=CP.db.collection("englishGames").doc(engGameId);
+  CP.db.runTransaction(function(tx){
+    return tx.get(ref).then(function(doc){
+      if(!doc.exists)throw new Error("gone");
+      var d=doc.data();d.id=doc.id;
+      var next=engApplyAnswer(d,CP.uid,correct);
+      if(!next)throw new Error("not-turn");
+      tx.update(ref,{
+        idx:next.idx,turn:next.turn,status:next.status,winner:next.winner||null,
+        scoreHost:next.scoreHost||0,scoreGuest:next.scoreGuest||0,
+        answers:next.answers,
+        lastResult:{by:CP.uid,byName:myName(),correct:!!correct,
+          correctLabel:q?String(q.correctLabel||""):"",idx:d.idx},
+        updatedAt:Date.now()
+      });
+    });
+  }).catch(function(err){
+    console.warn("submitEngAnswer",err);
+    if(err&&err.message==="not-turn")toast("⏳ Ya no es tu turno en este desafío.");
+    else toast("📴 Tu respuesta no se pudo enviar. Revisá tu conexión.");
+    renderEngGame();
+  });
+}
+function renderEngGame(){
+  var box=$("engGameBox");if(!box)return;
+  var g=engGameData;
+  if(!g){box.innerHTML="";return;}
+  var iAmHost=g.host===CP.uid;
+  var myScore=iAmHost?(g.scoreHost||0):(g.scoreGuest||0);
+  var rivalName=iAmHost?(g.guestName||"esperando rival"):(g.hostName||"rival");
+  var rivalScore=iAmHost?(g.scoreGuest||0):(g.scoreHost||0);
+  var scoreHtml='<div class="eng-score">'
+    +'<span class="sc'+(g.turn===CP.uid?" turn":"")+'">⭐ Vos ('+escHtml(myName())+"): "+myScore+'</span>'
+    +'<span class="sc'+(g.turn&&g.turn!==CP.uid?" turn":"")+'">⭐ '+escHtml(rivalName)+": "+rivalScore+'</span></div>';
+  var lastHtml="";
+  if(g.lastResult){
+    lastHtml='<p class="eng-feedback">'+(g.lastResult.correct?"🎉":"💡")+" "
+      +escHtml(g.lastResult.byName||"")+(g.lastResult.correct?" respondió bien. ":" respondió. ")
+      +"Respuesta: "+escHtml(g.lastResult.correctLabel||"")+"</p>";
+  }
+  if(g.status==="open"){
+    box.innerHTML='<div class="eng-q"><div class="eng-big">⏳</div>'
+      +'<p class="eng-prompt">Tu desafío de inglés ('+escHtml(engLevelName(g.level))+') está abierto.</p>'
+      +'<p class="muted">Esperando que otro niño lo acepte. Son 20 preguntas, una para cada uno por turnos. Podés cerrar la app: el desafío queda esperando.</p>'
+      +'<div class="row" style="justify-content:center;margin-top:12px">'
+      +'<button class="btn small ghost" id="engCancelOpen">🗑️ Borrar este desafío</button></div></div>';
+    $("engCancelOpen").addEventListener("click",function(){deleteEngGame(g.id,"este desafío abierto");});
+    return;
+  }
+  if(g.status==="finished"){
+    var msg;
+    if(g.winner==="tie")msg="🤝 ¡Empate! Los dos respondieron igual de bien.";
+    else if(g.winner===CP.uid)msg="🏆 ¡Ganaste el desafío de inglés, "+myName()+"!";
+    else msg="🏆 Ganó "+rivalName+". ¡Muy bien jugado igual!";
+    box.innerHTML='<div class="eng-q"><div class="eng-big">🏁</div>'+scoreHtml
+      +'<p class="eng-prompt">'+escHtml(msg)+'</p>'+lastHtml
+      +'<div class="row" style="justify-content:center;margin-top:12px">'
+      +'<button class="btn green" id="engRematch">⚔️ Crear otro desafío</button>'
+      +'<button class="btn ghost" id="engCloseGame">✅ Listo</button></div></div>';
+    $("engRematch").addEventListener("click",function(){$("btnEngCreate").click();});
+    $("engCloseGame").addEventListener("click",function(){closeEngGame();renderEngLists();});
+    return;
+  }
+  /* playing */
+  var myTurn=g.turn===CP.uid;
+  var q=g.questions[g.idx];
+  if(!myTurn){
+    box.innerHTML='<div class="eng-q">'+scoreHtml
+      +'<div class="eng-big">⏳</div>'
+      +'<p class="eng-prompt">Turno de '+escHtml(rivalName)+'</p>'
+      +'<p class="muted">Pregunta '+(g.idx+1)+" de 20 · Nivel "+escHtml(engLevelName(g.level))
+      +'. Cuando responda, te toca a vos.</p>'+lastHtml+'</div>';
+    return;
+  }
+  box.innerHTML='<div class="eng-q">'+scoreHtml
+    +'<p class="muted" style="font-weight:900">🎯 Tu turno · Pregunta '+(g.idx+1)
+    +" de 20 · Nivel "+escHtml(engLevelName(g.level))+'</p>'
+    +'<div class="eng-progress"><i style="width:'+Math.round(g.idx/20*100)+'%"></i></div>'
+    +lastHtml+engQuestionHtml(q)
+    +'<div id="engGameAnswerZone"></div>'
+    +'<p class="eng-feedback" id="engGameFeedback"></p></div>';
+  bindEngSpeak(box,q);
+  if(q.type==="listen")setTimeout(function(){speakEn(q.speak);},350);
+  renderEngAnswerZone($("engGameAnswerZone"),q,function(correct){
+    var fb=$("engGameFeedback");
+    if(fb)fb.textContent=correct?"🎉 ¡Correcto! "+q.correctLabel:"💡 La respuesta era: "+q.correctLabel;
+    if(q.speak)speakEn(q.speak);
+    setTimeout(function(){submitEngAnswer(correct);},1400);
+  },false);
+}
+function startEngListeners(){
+  var db=CP.db;
+  db.collection("englishGames").where("status","==","open").limit(50).onSnapshot(function(snap){
+    engOpenGames={};
+    snap.docs.forEach(function(d){var g=d.data();g.id=d.id;engOpenGames[d.id]=g;});
+    renderEngLists();
+  },function(err){console.warn("engOpenGames",err);});
+  var announced={};
+  function engMineSnap(snap){
+    snap.docs.forEach(function(d){
+      var g=d.data();g.id=d.id;
+      var prev=engMyGames[d.id];
+      engMyGames[d.id]=g;
+      var justAccepted=prev&&prev.status==="open"&&g.status==="playing";
+      var recentPlaying=!prev&&g.status==="playing"&&(Date.now()-(g.updatedAt||0))<120000&&(g.idx||0)===0;
+      if((justAccepted||recentPlaying)&&engGameId!==g.id&&!announced[g.id]){
+        announced[g.id]=true;
+        var rival=g.host===CP.uid?(g.guestName||"tu rival"):(g.hostName||"tu rival");
+        toast("⚔️ ¡"+rival+" aceptó el desafío de inglés! Entrando…");
+        openEngGame(g.id,true);
+      }
+    });
+    renderEngLists();
+  }
+  db.collection("englishGames").where("host","==",CP.uid).onSnapshot(engMineSnap,function(err){console.warn(err);});
+  db.collection("englishGames").where("guest","==",CP.uid).onSnapshot(engMineSnap,function(err){console.warn(err);});
+  renderEngLists();
+}
+renderEngLists();
+
+
 /* ---------- Listeners ---------- */
 function startListeners(){
   var db=CP.db;
@@ -3569,6 +4411,7 @@ function startListeners(){
   },function(err){console.warn("chats",err);});
 
   watchIncomingCalls();
+  startEngListeners();
 
   db.collection("chessGames").where("status","==","open").limit(50).onSnapshot(function(snap){
     openGames={};
