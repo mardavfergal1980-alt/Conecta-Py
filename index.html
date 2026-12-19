@@ -80,8 +80,25 @@ input[type=text],input[type=password],input[type=email],select,textarea{width:10
 input:focus,select:focus,textarea:focus{border-color:var(--sky)}
 textarea{resize:vertical;min-height:84px}
 /* ---------- CHAT ---------- */
-.chat-head{display:flex;align-items:center;gap:10px;padding:9px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
-.chat-head .avatar{width:40px;height:40px;font-size:20px}
+/* conecta-py-fix-2026-12-19-chat-sin-encabezado: sin bloque "Chat de
+   prueba" ni fila "Conversación:"; el area de mensajes gana ese alto.
+   Encabezado minimo solo en chat real (nombre + llamada/videollamada) y
+   boton flotante chiquito para cambiar de conversacion. */
+.chat-head{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.chat-head[hidden]{display:none}
+.chat-head .avatar{width:34px;height:34px;font-size:17px}
+.chat-head .who{flex:1;min-width:0}
+.chat-head .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-head .who .muted{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.messages-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.chats-fab{position:absolute;top:8px;right:10px;z-index:6;min-height:38px;border-radius:999px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--panel) 92%,transparent);box-shadow:var(--shadow);font-weight:900;font-size:13.5px;padding:6px 13px}
+.chats-fab:active{transform:scale(.95)}
+.conv-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--panel2);border-radius:16px;padding:11px 13px;margin-bottom:9px;font-weight:800}
+.conv-item .avatar{width:38px;height:38px;font-size:18px}
+.conv-item .ci{flex:1;min-width:0}
+.conv-item .ci b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-item .ci small{display:block;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-item.cur{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--panel))}
 .messages{flex:1;min-height:0;overflow-y:auto;padding:16px 12px;background:var(--chat-bg);background-image:radial-gradient(color-mix(in srgb,var(--sky) 14%,transparent) 1.6px,transparent 1.6px);background-size:26px 26px;-webkit-overflow-scrolling:touch}
 .msg-row{display:flex;margin-bottom:10px;align-items:flex-end;gap:7px}
 .msg-row.me{justify-content:flex-end}
@@ -122,8 +139,7 @@ textarea{resize:vertical;min-height:84px}
 .rec-bar .btn{flex:none}
 .call-btn{font-size:21px}
 .call-btn:disabled{opacity:.38;cursor:not-allowed}
-#connBadge{flex:none;font-size:12px;padding:3px 9px}
-@media(max-width:480px){#connBadge{display:none}.tool-btn{font-size:13px;gap:4px}.tool-btn .tic{font-size:18px}}
+@media(max-width:480px){.tool-btn{font-size:13px;gap:4px}.tool-btn .tic{font-size:18px}}
 /* ---------- LLAMADAS ---------- */
 #callOverlay{position:fixed;top:var(--vv-top);left:var(--vv-left);width:var(--vv-width);height:100vh;height:100dvh;height:var(--app-height);z-index:120;background:#0b1020;color:#fff;display:none;overflow:hidden}
 #callOverlay.show{display:block}
@@ -266,8 +282,6 @@ body.panel-open .tool-strip{display:none}
 .empty .big{font-size:58px;line-height:1.15}
 .person{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1.5px solid var(--line);border-radius:18px;padding:13px;margin-bottom:10px;flex-wrap:wrap}
 .person .acts{display:flex;gap:8px;flex-wrap:wrap;width:100%}
-.chat-switch{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
-.chat-switch select{flex:1;min-width:0;padding:9px 12px;border-radius:999px}
 .dot-online.off{background:#e03131;box-shadow:0 0 0 3px rgba(224,49,49,.22)}
 .dot-online.wait{background:var(--yellow);box-shadow:0 0 0 3px rgba(255,198,26,.3)}
 .server-note{border-radius:14px;padding:11px 14px;font-weight:800;margin-top:12px;background:color-mix(in srgb,var(--green) 14%,var(--panel));border:1px solid var(--green)}
@@ -427,24 +441,20 @@ body.panel-open .tool-strip{display:none}
   <main>
     <!-- ============ CHAT ============ -->
     <section class="view active" id="view-chat">
-      <div class="chat-head">
+      <div class="chat-head" id="chatHead" hidden>
         <span class="avatar" id="chatAvatar">🤖</span>
-        <div style="flex:1;min-width:0">
-          <b id="chatTitle">Chat de prueba</b>
-          <div class="muted" id="chatSub" style="font-size:13px">Probá stickers, efectos, emoticones y notas de voz</div>
+        <div class="who">
+          <b id="chatTitle">Prueba local</b>
+          <div class="muted" id="chatSub"></div>
         </div>
-        <button class="icon-btn call-btn" id="btnCallAudio" aria-label="Llamada de voz" title="Llamada de voz (abrí primero el chat con la persona)">📞</button>
-        <button class="icon-btn call-btn" id="btnCallVideo" aria-label="Videollamada" title="Videollamada (abrí primero el chat con la persona)">🎥</button>
-      </div>
-      <div class="chat-switch">
-        <label for="chatSelect" style="font-weight:900;flex:none">💬 Conversación:</label>
-        <select id="chatSelect" aria-label="Elegir conversación">
-          <option value="">🤖 Prueba local (asistente)</option>
-        </select>
-        <span class="badge" id="connBadge">⏳ Conectando…</span>
+        <button class="icon-btn call-btn" id="btnCallAudio" aria-label="Llamada de voz" title="Llamada de voz">📞</button>
+        <button class="icon-btn call-btn" id="btnCallVideo" aria-label="Videollamada" title="Videollamada">🎥</button>
       </div>
 
-      <div class="messages" id="messages" aria-live="polite"></div>
+      <div class="messages-wrap">
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <button class="chats-fab" id="btnChatsFab" aria-label="Ver y cambiar de conversación" title="Conversaciones">💬 Chats</button>
+      </div>
 
       <div class="panel" id="pickerPanel">
         <div class="panel-inner">
@@ -2525,19 +2535,49 @@ CP.unblock=function(peerId,pname){
 
 /* ---------- Chat real ---------- */
 function renderChatSelect(){
-  var sel=$("chatSelect");if(!sel)return;
+  /* Ya no hay selector fijo: solo se actualiza el boton flotante. */
+  var fab=$("btnChatsFab");if(!fab)return;
+  fab.textContent="💬 Chats"+(CP.chats.length?" ("+CP.chats.length+")":"");
+}
+function openChatList(){
   var cur=CP.activeChatId||"";
-  sel.innerHTML='<option value="">🤖 Prueba local (asistente)</option>'+CP.chats.map(function(c){
-    return '<option value="'+escHtml(c.id)+'">💬 '+escHtml(c.peerName)+'</option>';
-  }).join("");
-  sel.value=cur;
+  var html="<h2>💬 Conversaciones</h2>"+
+    '<button class="conv-item'+(cur?"":" cur")+'" data-conv="">'+
+    '<span class="avatar">🤖</span><span class="ci"><b>Prueba local (asistente)</b>'+
+    "<small>Probá stickers, efectos, emoticones y notas de voz</small></span>"+
+    (cur?"":"<span>✓</span>")+"</button>";
+  if(CP.chats.length){
+    html+=CP.chats.map(function(c){
+      var peer=userById(c.peerId);
+      return '<button class="conv-item'+(cur===c.id?" cur":"")+'" data-conv="'+escHtml(c.id)+'">'+
+        '<span class="avatar">'+peerAvatarHtml(peer||{name:c.peerName})+"</span>"+
+        '<span class="ci"><b>'+escHtml(c.peerName)+"</b><small>"+
+        escHtml(c.lastMessage||"Conversación privada")+"</small></span>"+
+        (cur===c.id?"<span>✓</span>":"")+"</button>";
+    }).join("");
+  }else{
+    html+='<p class="muted" style="margin:6px 2px 12px">Todavía no tenés chats con personas. Andá a 🌎 Gente y enviá una solicitud de charla.</p>';
+  }
+  html+='<div class="row" style="margin-top:8px"><button class="btn ghost" id="convClose">Cerrar</button></div>';
+  openModal(html);
+  $("convClose").addEventListener("click",closeModal);
+  $$("#modalBox [data-conv]").forEach(function(b){
+    b.addEventListener("click",function(){
+      closeModal();
+      var v=b.dataset.conv;
+      if(!v){openLocalChat();return;}
+      var c=CP.chats.filter(function(x){return x.id===v;})[0];
+      if(c)openChat(c.id,c.peerId,c.peerName);
+    });
+  });
 }
 function openLocalChat(){
   CP.activeChatId=null;CP.activePeer=null;setCallButtons(false);
   if(unsubMsgs){unsubMsgs();unsubMsgs=null;}
+  $("chatHead").hidden=true;
   $("chatAvatar").textContent="🤖";
-  $("chatTitle").textContent="Chat de prueba";
-  $("chatSub").textContent="Probá stickers, efectos, emoticones y notas de voz";
+  $("chatTitle").textContent="Prueba local";
+  $("chatSub").textContent="";
   messagesEl.innerHTML="";
   addText("them","¡Hola! 👋 Este es el chat de prueba local. Para hablar con personas, andá a 🌎 Gente y enviá una solicitud de charla.");
   renderChatSelect();showView("chat");
@@ -2545,6 +2585,7 @@ function openLocalChat(){
 function openChat(cid,peerId,peerName){
   CP.activeChatId=cid;CP.activePeer=peerId;setCallButtons(true);
   var peer=userById(peerId);
+  $("chatHead").hidden=false;
   $("chatAvatar").innerHTML=peerAvatarHtml(peer||{name:peerName});
   $("chatTitle").textContent=peerName||nameOf(peerId);
   $("chatSub").textContent=peer?placeText(peer):"Conversación privada";
@@ -2592,12 +2633,7 @@ CP.sendMessage=function(data){
       toast(err&&err.code==="invalid-argument"?"⚠️ Ese contenido es muy grande para enviarlo. Probá con algo más corto.":"📴 No se pudo enviar. Revisá tu conexión.");
     });
 };
-$("chatSelect").addEventListener("change",function(e){
-  var v=e.target.value;
-  if(!v){openLocalChat();return;}
-  var c=CP.chats.filter(function(x){return x.id===v;})[0];
-  if(c)openChat(c.id,c.peerId,c.peerName);
-});
+$("btnChatsFab").addEventListener("click",openChatList);
 
 /* ---------- Llamada de voz y videollamada (WebRTC + Firestore) ---------- */
 /* conecta-py-fix-2026-12-17d-presencia: online=false persistido ocultaba gente conectada */
