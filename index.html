@@ -699,7 +699,7 @@ body.panel-open .tool-strip{display:none}
             <button class="btn" id="btnInstall2">⬇️ Instalar la app</button>
             <button class="btn ghost" id="btnShare2">📤 Compartir la app</button>
           </div>
-          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v23</p>
+          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v24</p>
         </div>
       </div></div>
     </section>
@@ -1130,37 +1130,75 @@ function fxAlien(){
   setTimeout(()=>box.classList.remove("show"),3400);
 }
 function fxCrack(){
-  const svg=$("crackLayer");const W=svg.clientWidth||innerWidth,H=svg.clientHeight||innerHeight;
-  svg.setAttribute("viewBox","0 0 "+W+" "+H);
-  const cx=W*(0.3+Math.random()*0.4),cy=H*(0.25+Math.random()*0.35);
-  let paths="";
-  /* conecta-py-fix-2026-12-19-efectos-visibles: las grietas eran blancas
-     y finitas sobre fondo claro (chat #e7edfb / paneles blancos) y no se
-     veian, solo vibraba. Ahora cada grieta lleva trazo oscuro grueso
-     debajo y nucleo blanco encima: se ve en tema claro y oscuro. */
-  const shardR=Math.min(W,H)*0.46;
-  paths+='<circle cx="'+cx+'" cy="'+cy+'" r="'+shardR+'" fill="rgba(160,205,255,.20)"/>';
-  for(let i=0;i<16;i++){
-    const ang=(i/16)*Math.PI*2+Math.random()*0.35;let x=cx,y=cy,d="M"+x.toFixed(0)+" "+y.toFixed(0);
-    const segs=4+Math.floor(Math.random()*4);
-    for(let j=0;j<segs;j++){const len=(0.10+Math.random()*0.16)*Math.max(W,H)/2.2;x+=Math.cos(ang+(Math.random()-0.5)*0.65)*len;y+=Math.sin(ang+(Math.random()-0.5)*0.65)*len;d+=" L"+x.toFixed(0)+" "+y.toFixed(0);}
-    paths+='<path d="'+d+'" stroke="rgba(10,16,36,.95)" stroke-width="'+(5.2+Math.random()*2.6)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-    paths+='<path d="'+d+'" stroke="rgba(255,255,255,.98)" stroke-width="'+(2.2+Math.random()*1.2)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  /* conecta-py-fix-2026-12-19-pantalla-rota-v24: el SVG anterior no
+     pintaba en el Brave/Android de Marcelo (vibraba, sin grietas, aun
+     con v23 confirmada). Reimplementado con canvas 2D creado desde cero
+     en cada disparo, con estilos inline (position fixed, inset 0,
+     z-index altisimo) sin depender de clases, variables CSS ni del
+     elemento #crackLayer. El panel de efectos ya se cierra antes de
+     disparar (renderFxPanel). */
+  var old=document.getElementById("crackCanvasFx");if(old)old.remove();
+  var W=window.innerWidth||document.documentElement.clientWidth||360;
+  var H=window.innerHeight||document.documentElement.clientHeight||640;
+  var cv=document.createElement("canvas");cv.id="crackCanvasFx";
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  cv.style.cssText="position:fixed;top:0;left:0;width:"+W+"px;height:"+H+"px;z-index:9999;pointer-events:none;display:block;opacity:1;margin:0;padding:0;border:0;";
+  document.body.appendChild(cv);
+  var ctx=cv.getContext("2d");
+  if(ctx){
+    ctx.scale(dpr,dpr);
+    ctx.fillStyle="rgba(8,12,28,0.22)";ctx.fillRect(0,0,W,H);
+    var cx=W*(0.3+Math.random()*0.4),cy=H*(0.25+Math.random()*0.35);
+    var shardR=Math.min(W,H)*0.46;
+    ctx.beginPath();ctx.arc(cx,cy,shardR,0,Math.PI*2);
+    ctx.fillStyle="rgba(160,205,255,0.20)";ctx.fill();
+    ctx.lineCap="round";ctx.lineJoin="round";
+    function strokePath(pts,darkW,whiteW){
+      for(var pass=0;pass<2;pass++){
+        ctx.beginPath();
+        for(var k=0;k<pts.length;k++){if(k===0)ctx.moveTo(pts[k][0],pts[k][1]);else ctx.lineTo(pts[k][0],pts[k][1]);}
+        ctx.strokeStyle=pass===0?"rgba(10,16,36,0.96)":"rgba(255,255,255,0.98)";
+        ctx.lineWidth=pass===0?darkW:whiteW;ctx.stroke();
+      }
+    }
+    for(var i=0;i<16;i++){
+      var ang=(i/16)*Math.PI*2+Math.random()*0.35,x=cx,y=cy,pts=[[x,y]];
+      var segs=4+Math.floor(Math.random()*4);
+      for(var j=0;j<segs;j++){
+        var len=(0.10+Math.random()*0.16)*Math.max(W,H)/2.2;
+        x+=Math.cos(ang+(Math.random()-0.5)*0.65)*len;
+        y+=Math.sin(ang+(Math.random()-0.5)*0.65)*len;
+        pts.push([x,y]);
+      }
+      strokePath(pts,5.2+Math.random()*2.6,2.2+Math.random()*1.2);
+    }
+    for(var r=30;r<Math.min(W,H)*0.52;r+=30+Math.random()*24){
+      var ring=[],steps=18;
+      for(var q=0;q<=steps;q++){
+        var a=(q/steps)*Math.PI*2,rr=r*(0.82+Math.random()*0.36);
+        ring.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*0.82]);
+      }
+      strokePath(ring,4.6,2);
+    }
+    ctx.beginPath();
+    for(var t=0;t<12;t++){
+      var aa=(t/12)*Math.PI*2,rad=t%2?13:34;
+      var sx=cx+Math.cos(aa)*rad,sy=cy+Math.sin(aa)*rad;
+      if(t===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);
+    }
+    ctx.closePath();ctx.fillStyle="rgba(255,255,255,0.95)";ctx.fill();
+    ctx.strokeStyle="rgba(13,20,42,0.9)";ctx.lineWidth=2.6;ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);
+    ctx.fillStyle="rgba(13,20,42,0.92)";ctx.fill();
+    ctx.font="64px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("\u{1F4A5}",cx,Math.max(48,cy-shardR-10));
   }
-  for(let r=30;r<Math.min(W,H)*0.52;r+=30+Math.random()*24){
-    let d="";const steps=18;
-    for(let i=0;i<=steps;i++){const a=(i/steps)*Math.PI*2;const rr=r*(0.82+Math.random()*0.36);const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*0.82;d+=(i===0?"M":"L")+x.toFixed(0)+" "+y.toFixed(0)+" ";}
-    paths+='<path d="'+d+'" stroke="rgba(10,16,36,.92)" stroke-width="4.6" fill="none" stroke-linejoin="round"/>';
-    paths+='<path d="'+d+'" stroke="rgba(255,255,255,.96)" stroke-width="2" fill="none" stroke-linejoin="round"/>';
-  }
-  let star="";
-  for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2;const rr=i%2?13:34;star+=(i===0?"M":"L")+(cx+Math.cos(a)*rr).toFixed(0)+" "+(cy+Math.sin(a)*rr).toFixed(0)+" ";}
-  paths+='<path d="'+star+'Z" fill="rgba(255,255,255,.95)" stroke="rgba(13,20,42,.9)" stroke-width="2.6" stroke-linejoin="round"/>';
-  paths+='<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="rgba(13,20,42,.92)"/>';
-  svg.setAttribute("width",W);svg.setAttribute("height",H);svg.innerHTML=paths;svg.classList.add("show");bigFx("💥");
   if(!reduced){$("appRoot").classList.remove("shake");void $("appRoot").offsetWidth;$("appRoot").classList.add("shake");}
   if(navigator.vibrate)navigator.vibrate(90);
-  clearTimeout(fxCrack._t);fxCrack._t=setTimeout(()=>svg.classList.remove("show"),4200);
+  clearTimeout(fxCrack._t);clearTimeout(fxCrack._f);
+  fxCrack._f=setTimeout(function(){cv.style.transition="opacity .6s";cv.style.opacity="0";},3600);
+  fxCrack._t=setTimeout(function(){if(cv.parentNode)cv.remove();},4300);
 }
 function fxFireworks(){
   const cv=$("fwCanvas"),ctx=cv.getContext("2d");
