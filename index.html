@@ -256,8 +256,12 @@ body.panel-open .tool-strip{display:none}
 @keyframes wave{from{transform:rotate(-24deg)}to{transform:rotate(30deg)}}
 #alienBox .speech{background:#fff;color:#17203a;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:21px;border-radius:20px;padding:8px 20px;box-shadow:var(--shadow);display:inline-block;margin-bottom:4px}
 #ufo{position:fixed;top:calc(var(--vv-top) + var(--app-height) * .09);left:-90px;font-size:64px;z-index:106;pointer-events:none;transition:left 2.6s ease-in-out}
-#crackLayer{z-index:107;opacity:0;transition:opacity .15s;filter:drop-shadow(0 1px 1px rgba(255,255,255,.65))}
-#crackLayer.show{opacity:1}
+/* conecta-py-fix-2026-12-19-pantalla-rota-v23: sin filter ni transition
+   (en algunos Android el drop-shadow sobre un SVG de pantalla completa
+   puede no pintar) y con velo oscuro para que las grietas contrasten
+   en tema claro y oscuro. */
+#crackLayer{z-index:118;opacity:0}
+#crackLayer.show{opacity:1;background:rgba(8,12,28,.20)}
 #flash{background:#fff;opacity:0;z-index:104}
 .shake{animation:shake .5s}
 @keyframes shake{0%,100%{transform:none}20%{transform:translate(-7px,4px) rotate(-.6deg)}45%{transform:translate(6px,-5px) rotate(.6deg)}70%{transform:translate(-4px,-3px)}}
@@ -695,6 +699,7 @@ body.panel-open .tool-strip{display:none}
             <button class="btn" id="btnInstall2">⬇️ Instalar la app</button>
             <button class="btn ghost" id="btnShare2">📤 Compartir la app</button>
           </div>
+          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v23</p>
         </div>
       </div></div>
     </section>
@@ -1139,23 +1144,23 @@ function fxCrack(){
     const ang=(i/16)*Math.PI*2+Math.random()*0.35;let x=cx,y=cy,d="M"+x.toFixed(0)+" "+y.toFixed(0);
     const segs=4+Math.floor(Math.random()*4);
     for(let j=0;j<segs;j++){const len=(0.10+Math.random()*0.16)*Math.max(W,H)/2.2;x+=Math.cos(ang+(Math.random()-0.5)*0.65)*len;y+=Math.sin(ang+(Math.random()-0.5)*0.65)*len;d+=" L"+x.toFixed(0)+" "+y.toFixed(0);}
-    paths+='<path d="'+d+'" stroke="rgba(13,20,42,.88)" stroke-width="'+(3.4+Math.random()*2.4)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-    paths+='<path d="'+d+'" stroke="rgba(255,255,255,.96)" stroke-width="'+(1.3+Math.random()*1.1)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    paths+='<path d="'+d+'" stroke="rgba(10,16,36,.95)" stroke-width="'+(5.2+Math.random()*2.6)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    paths+='<path d="'+d+'" stroke="rgba(255,255,255,.98)" stroke-width="'+(2.2+Math.random()*1.2)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
   }
   for(let r=30;r<Math.min(W,H)*0.52;r+=30+Math.random()*24){
     let d="";const steps=18;
     for(let i=0;i<=steps;i++){const a=(i/steps)*Math.PI*2;const rr=r*(0.82+Math.random()*0.36);const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*0.82;d+=(i===0?"M":"L")+x.toFixed(0)+" "+y.toFixed(0)+" ";}
-    paths+='<path d="'+d+'" stroke="rgba(13,20,42,.78)" stroke-width="3" fill="none" stroke-linejoin="round"/>';
-    paths+='<path d="'+d+'" stroke="rgba(255,255,255,.92)" stroke-width="1.2" fill="none" stroke-linejoin="round"/>';
+    paths+='<path d="'+d+'" stroke="rgba(10,16,36,.92)" stroke-width="4.6" fill="none" stroke-linejoin="round"/>';
+    paths+='<path d="'+d+'" stroke="rgba(255,255,255,.96)" stroke-width="2" fill="none" stroke-linejoin="round"/>';
   }
   let star="";
   for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2;const rr=i%2?13:34;star+=(i===0?"M":"L")+(cx+Math.cos(a)*rr).toFixed(0)+" "+(cy+Math.sin(a)*rr).toFixed(0)+" ";}
   paths+='<path d="'+star+'Z" fill="rgba(255,255,255,.95)" stroke="rgba(13,20,42,.9)" stroke-width="2.6" stroke-linejoin="round"/>';
   paths+='<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="rgba(13,20,42,.92)"/>';
-  svg.innerHTML=paths;svg.classList.remove("show");void svg.getBoundingClientRect();svg.classList.add("show");
+  svg.setAttribute("width",W);svg.setAttribute("height",H);svg.innerHTML=paths;svg.classList.add("show");bigFx("💥");
   if(!reduced){$("appRoot").classList.remove("shake");void $("appRoot").offsetWidth;$("appRoot").classList.add("shake");}
   if(navigator.vibrate)navigator.vibrate(90);
-  setTimeout(()=>svg.classList.remove("show"),3000);
+  clearTimeout(fxCrack._t);fxCrack._t=setTimeout(()=>svg.classList.remove("show"),4200);
 }
 function fxFireworks(){
   const cv=$("fwCanvas"),ctx=cv.getContext("2d");
@@ -4538,7 +4543,23 @@ boot();
 })();
 </script>
 <script>
-if ("serviceWorker" in navigator) { window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+/* conecta-py-fix-2026-12-19-pantalla-rota-v23: al salir una version
+   nueva, el service worker nuevo toma el control (skipWaiting+claim) y
+   la pagina se recarga UNA vez para no quedar con la version vieja en
+   cache (asi Marcelo probo la v22 viendo todavia la anterior). */
+if ("serviceWorker" in navigator) {
+  var cpHadController = !!navigator.serviceWorker.controller;
+  var cpReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if (!cpHadController || cpReloaded) return;
+    cpReloaded = true;
+    try { if (sessionStorage.getItem("cp-sw-reloaded")) return; sessionStorage.setItem("cp-sw-reloaded","1"); } catch(e) {}
+    location.reload();
+  });
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").then(function(reg){ if (reg && reg.update) reg.update().catch(function(){}); }).catch(function(){});
+  });
+}
 </script>
 </body>
 </html>
