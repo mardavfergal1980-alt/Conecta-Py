@@ -1,9 +1,9 @@
-/* Conecta Py service worker — conecta-py-fix-2026-12-19-fuegos-tormenta-v25
+/* Conecta Py service worker — conecta-py-fix-2026-12-19-perfiles-avisos-v26
    Cache offline + Web Push: cuando un servidor de push (Cloud Function /
    Worker) envia un aviso, este handler despierta aunque la app este
    cerrada y muestra la notificacion con vibracion. Sin servidor que
    envie, una PWA cerrada no puede escuchar Firestore por si sola. */
-const C='conecta-py-v25';const A=['./','index.html','manifest.webmanifest','icon.svg'];
+const C='conecta-py-v26';const A=['./','index.html','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim();});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request,(e.request.mode==='navigate'||/index\.html$/.test(new URL(e.request.url).pathname))?{cache:'no-cache'}:undefined).then(r=>{const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r;}).catch(()=>caches.match(e.request,{ignoreSearch:true})));});
@@ -16,8 +16,8 @@ self.addEventListener('push',e=>{
     body:d.body||'Tenés un aviso nuevo en Conecta Py.',
     icon:'icon.svg',badge:'icon.svg',
     tag:d.tag||('conecta-py-'+kind),renotify:true,
-    requireInteraction:kind==='call',
-    vibrate:kind==='call'?[700,250,700,250,700]:[200,100,200],
+    requireInteraction:kind==='call',silent:false,timestamp:Date.now(),
+    vibrate:kind==='call'?[800,250,800,250,800,250,800]:[350,120,350,120,600],
     data:{url:d.url||'./',kind:kind},
     actions:[{action:'open',title:kind==='call'?'📞 Abrir y atender':'👀 Ver'}]
   };

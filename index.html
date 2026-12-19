@@ -99,6 +99,7 @@ textarea{resize:vertical;min-height:84px}
 .conv-item .ci b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv-item .ci small{display:block;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv-item.cur{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--panel))}
+.conv-main{display:flex;align-items:center;gap:11px;flex:1;min-width:0;background:none;border:0;text-align:left;font:inherit;padding:0}
 .messages{flex:1;min-height:0;overflow-y:auto;padding:16px 12px;background:var(--chat-bg);background-image:radial-gradient(color-mix(in srgb,var(--sky) 14%,transparent) 1.6px,transparent 1.6px);background-size:26px 26px;-webkit-overflow-scrolling:touch}
 .msg-row{display:flex;margin-bottom:10px;align-items:flex-end;gap:7px}
 .msg-row.me{justify-content:flex-end}
@@ -534,7 +535,7 @@ body.panel-open .tool-strip{display:none}
               <select id="filterZone"></select>
             </div>
           </div>
-          <button class="btn small green" id="btnNotify" style="margin-top:12px">🔔 Activar avisos con sonido</button><p style="font-weight:900;margin:14px 0 10px" id="onlineCount">Buscando personas en línea…</p>
+          <button class="btn small green" id="btnNotify" style="margin-top:12px">🔔 Activar avisos con sonido</button> <button class="btn small" id="btnTestNotify" style="margin-top:12px">🔔 Probar avisos</button><p class="muted" style="font-size:13.5px;margin-top:8px">Para que suene y vibre con la app cerrada, en <b>cada aparato</b> hay que tocar una vez 🔔 Activar avisos y aceptar las notificaciones. Después tocá 🔔 Probar avisos para comprobarlo.</p><p style="font-weight:900;margin:14px 0 10px" id="onlineCount">Buscando personas en línea…</p>
           <div id="peopleList"></div>
         </div>
 
@@ -552,7 +553,7 @@ body.panel-open .tool-strip{display:none}
 
         <div class="card">
           <h3>🚫 Personas bloqueadas</h3>
-          <div id="blockedList"><p class="muted">No bloqueaste a nadie. Si alguien se pasa, lo bloqueás y no te puede escribir más.</p></div>
+          <div id="blockedList"><p class="muted">No bloqueaste a nadie. Si alguien se pasa, lo bloqueás y no te puede escribir más.</p></div><h3 style="margin-top:16px">🗑️ Perfiles eliminados de tu vista</h3><div id="hiddenList"><p class="muted">No eliminaste ningún perfil de tu vista.</p></div>
         </div>
       </div></div>
     </section>
@@ -663,7 +664,7 @@ body.panel-open .tool-strip{display:none}
         <div class="card" style="text-align:center">
           <div class="big-avatar" id="bigAvatar">🙂</div>
           <h2 id="profileTitle" style="margin-top:10px">Tu perfil</h2>
-          <p class="muted">Así te van a ver las demás personas cuando la app esté en línea.</p>
+          <p class="muted">Así te van a ver las demás personas cuando la app esté en línea.</p><div class="server-note" id="profileGateNote" hidden>👤 <b>Completá tu perfil para avanzar:</b> poné tu nombre y tocá 💾 Guardar mi perfil. Sin nombre no aparecés en 🌎 Gente y no podés usar el chat, el ajedrez ni el inglés.</div>
           <div class="row" style="justify-content:center;margin-top:14px">
             <button class="btn small" id="btnPhoto">📷 Poner mi foto</button>
             <input type="file" id="photoFile" accept="image/*" hidden>
@@ -699,7 +700,7 @@ body.panel-open .tool-strip{display:none}
             <button class="btn" id="btnInstall2">⬇️ Instalar la app</button>
             <button class="btn ghost" id="btnShare2">📤 Compartir la app</button>
           </div>
-          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v25</p>
+          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v26</p>
         </div>
       </div></div>
     </section>
@@ -876,6 +877,11 @@ $("pfCountry").value="Paraguay";$("pfZone").value="Central";
 
 /* ================= Navegación ================= */
 function showView(name){
+  if(name!=="perfil"&&window.__cpProfileChecked&&!profileComplete()){
+    name="perfil";refreshProfileGate();
+    toast("👤 Primero completá tu perfil: poné tu nombre y tocá 💾 Guardar mi perfil.");
+    setTimeout(()=>{const i=$("pfName");if(i)i.focus();},250);
+  }
   $$(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
   $$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
   if(name==="chat")scrollChat();
@@ -885,6 +891,15 @@ $("chipProfile").addEventListener("click",()=>showView("perfil"));
 
 /* ================= Perfil (en este dispositivo) ================= */
 const profile={name:"",photo:"",country:"Paraguay",zone:"Central",city:"",status:""};
+try{const _sp=JSON.parse(localStorage.getItem("cpProfile")||"null");if(_sp){Object.assign(profile,_sp);
+  if(profile.name)$("pfName").value=profile.name;
+  if(profile.country)$("pfCountry").value=profile.country;
+  if(profile.zone)$("pfZone").value=profile.zone;
+  if(profile.city)$("pfCity").value=profile.city;
+  if(profile.status)$("pfStatus").value=profile.status;}}catch(e){}
+function profileComplete(){const n=(profile.name||"").trim();return n.length>=2&&!/^invitado(\s|$)/i.test(n)&&!!profile.country&&!!profile.zone;}
+function saveProfileLocal(){try{localStorage.setItem("cpProfile",JSON.stringify(profile));}catch(e){}refreshProfileGate();}
+function refreshProfileGate(){const el=$("profileGateNote");if(el)el.hidden=profileComplete();}
 function avatarHTML(size){return profile.photo?'<img src="'+profile.photo+'" alt="Tu foto">':(profile.name?profile.name.trim()[0].toUpperCase():"🙂");}
 function refreshProfileUI(){
   $("chipAvatar").innerHTML=avatarHTML();
@@ -922,6 +937,8 @@ $("btnSaveProfile").addEventListener("click",()=>{
   profile.name=$("pfName").value.trim();
   profile.country=$("pfCountry").value;profile.zone=$("pfZone").value;
   profile.city=$("pfCity").value.trim();profile.status=$("pfStatus").value.trim();
+  if(!profileComplete()){refreshProfileGate();toast("👤 Poné tu nombre (sin “Invitado”) para completar el perfil y poder avanzar.");$("pfName").focus();return;}
+  window.__cpProfileChecked=true;saveProfileLocal();
   refreshProfileUI();
   if(window.CPOnline&&CPOnline.ready){
     CPOnline.saveProfile(true);
@@ -931,7 +948,9 @@ $("btnSaveProfile").addEventListener("click",()=>{
   }
   if(profile.name&&!(window.CPOnline&&CPOnline.activeChatId))botSay("¡Hola, "+profile.name+"! 👋 Ya te reconozco. Mirá la pestaña 🌎 Gente para ver quién está en línea.");
 });
-refreshProfileUI();
+refreshProfileUI();refreshProfileGate();
+if(profileComplete())window.__cpProfileChecked=true;
+else setTimeout(()=>{if(!window.__cpProfileChecked){window.__cpProfileChecked=true;if(!profileComplete())showView("perfil");}},6000);
 
 /* ================= Chat ================= */
 const messagesEl=$("messages");
@@ -2230,6 +2249,26 @@ var unsubMsgs=null,unsubChess=null,heartbeat=null,offlineToastShown=false,profil
 var openGames={},myGames={};
 
 function myName(){return profile.name||(CP.uid?("Invitado "+CP.uid.slice(0,4).toUpperCase()):"Invitado");}
+function isCompleteUser(u){var n=((u&&u.name)||"").trim();return n.length>=2&&!/^invitado(\s|$)/i.test(n)&&u.profileComplete!==false;}
+function loadHidden(key){try{return JSON.parse(localStorage.getItem(key)||"{}");}catch(e){return {};}}
+function saveHidden(key,obj){try{localStorage.setItem(key,JSON.stringify(obj));}catch(e){}}
+CP.hiddenPeople=loadHidden("cpHiddenPeople");
+CP.hiddenChats=loadHidden("cpHiddenChats");
+CP.hidePerson=function(id,name){CP.hiddenPeople[id]={name:name||nameOf(id),at:Date.now()};saveHidden("cpHiddenPeople",CP.hiddenPeople);renderHidden();CP.renderPeople();};
+CP.unhidePerson=function(id){delete CP.hiddenPeople[id];saveHidden("cpHiddenPeople",CP.hiddenPeople);renderHidden();CP.renderPeople();};
+CP.hideChat=function(chat){CP.hiddenChats[chat.id]={peerId:chat.peerId,peerName:chat.peerName,at:Date.now(),updatedAt:chat.updatedAt||0};saveHidden("cpHiddenChats",CP.hiddenChats);
+  CP.chats=CP.chats.filter(function(c){return c.id!==chat.id;});
+  if(CP.activeChatId===chat.id)openLocalChat();renderChatSelect();CP.renderPeople();};
+function renderHidden(){
+  var box=$("hiddenList");if(!box)return;
+  var ids=Object.keys(CP.hiddenPeople);
+  box.innerHTML=ids.length?ids.map(function(id){
+    return '<div class="person"><span class="avatar">🗑️</span><div class="info"><b>'+escHtml(CP.hiddenPeople[id].name||"Perfil")+'</b>'
+      +'<div class="muted" style="font-size:14px">No aparece en tu lista de Gente</div></div>'
+      +'<button class="btn small ghost" data-unhide="'+escHtml(id)+'">↩️ Volver a mostrar</button></div>';
+  }).join(""):'<p class="muted">No eliminaste ningún perfil de tu vista.</p>';
+  $$("#hiddenList [data-unhide]").forEach(function(b){b.addEventListener("click",function(){CP.unhidePerson(b.dataset.unhide);toast("↩️ Perfil vuelto a mostrar en Gente.");});});
+}
 function setConn(state,text,detail){
   var badge=$("connBadge"),dot=$("connDot"),note=$("serverStatus"),chess=$("onlineChessStatus");
   if(badge)badge.textContent=text;
@@ -2262,7 +2301,7 @@ CP.saveProfile=function(announce){
   var data={
     name:myName(),country:profile.country||"Paraguay",zone:profile.zone||"Central",
     city:profile.city||"",status:profile.status||"",
-    photo:(profile.photo&&profile.photo.indexOf("data:")===0&&profile.photo.length<180000)?profile.photo:"",
+    photo:(profile.photo&&profile.photo.indexOf("data:")===0&&profile.photo.length<180000)?profile.photo:"",profileComplete:profileComplete(),
     online:$("pfOnline").checked,showOnline:$("pfOnline").checked,lastSeen:Date.now()
   };
   CP.db.collection("users").doc(CP.uid).set(data,{merge:true}).catch(function(err){
@@ -2298,12 +2337,13 @@ function loadProfileThenStart(){
       refreshProfileUI();
     }
   }).catch(function(err){console.warn("loadProfile",err);}).then(function(){
-    profileLoaded=true;
+    profileLoaded=true;window.__cpProfileChecked=true;
+    if(profileComplete())saveProfileLocal();else{refreshProfileGate();showView("perfil");}
     CP.saveProfile(false);
     clearInterval(heartbeat);
     heartbeat=setInterval(function(){CP.heartbeat();},15000);
     startListeners();
-    if(!profile.name)setTimeout(function(){toast("👤 Poné tu nombre en Perfil para que la gente te reconozca en línea.");},1200);
+    if(!profileComplete())setTimeout(function(){toast("👤 Completá tu perfil para avanzar: poné tu nombre y guardá.");},1200);
   });
 }
 $("pfOnline").addEventListener("change",function(){
@@ -2362,7 +2402,7 @@ function toneSeq(notes,gain,type){
 function playMessageSound(){
   toneSeq([[1318,0,0.22],[1760,0.14,0.34]],0.55,"sine");
   toneSeq([[2637,0,0.12],[3520,0.14,0.18]],0.12,"sine");
-  if(navigator.vibrate)navigator.vibrate([90,50,90]);
+  if(navigator.vibrate)navigator.vibrate([250,100,250,100,400]);
 }
 /* Llamada entrante: ring-ring de telefono clasico (dos campanadas con
    trino rapido + pausa larga), fuerte. startRing lo repite en bucle. */
@@ -2407,7 +2447,7 @@ $("alertView").addEventListener("click",function(){
 CP.browserNotify=function(title,body,tag){
   try{
     if(!("Notification" in window)||Notification.permission!=="granted")return;
-    var opts={body:body||"",tag:tag||"conecta-py",renotify:true,vibrate:[200,100,200]};
+    var opts={body:body||"",tag:tag||"conecta-py",renotify:true,silent:false,vibrate:[300,120,300,120,500]};
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
       navigator.serviceWorker.ready.then(function(reg){
         if(reg&&reg.showNotification)reg.showNotification(title,opts);
@@ -2442,29 +2482,60 @@ function urlB64ToUint8Array(b64){
 }
 CP.setupPush=function(){
   try{
-    if(!CP.ready||!CP.uid)return;
-    if(!("serviceWorker" in navigator)||!("PushManager" in window))return;
-    if(!("Notification" in window)||Notification.permission!=="granted")return;
-    navigator.serviceWorker.register("sw.js").then(function(reg){
+    if(!("serviceWorker" in navigator)||!("PushManager" in window))return Promise.resolve(null);
+    if(!("Notification" in window)||Notification.permission!=="granted")return Promise.resolve(null);
+    return navigator.serviceWorker.register("sw.js").then(function(reg){
       return reg.pushManager.getSubscription().then(function(sub){
+        if(sub){
+          /* Si la suscripcion vieja era de otra clave VAPID, no sirve:
+             se cancela y se crea una nueva (causa de avisos que no llegan). */
+          try{
+            var key=sub.options&&sub.options.applicationServerKey;
+            var want=urlB64ToUint8Array(CP_VAPID_PUBLIC);
+            var have=key?new Uint8Array(key):null;
+            var same=have&&have.length===want.length&&have.every(function(v,i){return v===want[i];});
+            if(!same)return sub.unsubscribe().then(function(){return null;});
+          }catch(e){}
+          return sub;
+        }
+        return null;
+      }).then(function(sub){
         if(sub)return sub;
         return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8Array(CP_VAPID_PUBLIC)});
       }).then(function(sub){
-        if(sub&&CP.db)CP.db.collection("users").doc(CP.uid).set(
+        if(sub&&CP.ready&&CP.uid&&CP.db)CP.db.collection("users").doc(CP.uid).set(
           {pushSub:JSON.parse(JSON.stringify(sub)),pushSubAt:Date.now()},{merge:true}).catch(function(){});
-        /* FCM: solo si ya hay clave VAPID de la consola */
-        if(CP_FCM_VAPID_KEY&&typeof firebase!=="undefined"&&firebase.messaging){
-          try{
-            firebase.messaging().getToken({vapidKey:CP_FCM_VAPID_KEY,serviceWorkerRegistration:reg})
-              .then(function(token){
-                if(token&&CP.db)CP.db.collection("users").doc(CP.uid).set(
-                  {fcmToken:token,fcmTokenAt:Date.now()},{merge:true}).catch(function(){});
-              }).catch(function(err){console.warn("fcm getToken",err);});
-          }catch(e){console.warn("fcm",e);}
-        }
+        return sub;
       });
-    }).catch(function(err){console.warn("setupPush",err);});
-  }catch(e){console.warn("setupPush",e);}
+    }).catch(function(err){console.warn("setupPush",err);return null;});
+  }catch(e){console.warn("setupPush",e);return Promise.resolve(null);}
+};
+CP.testPush=function(){
+  unlockAudio();
+  if(navigator.vibrate)navigator.vibrate([300,120,300,120,500]);
+  playMessageSound();
+  if(!("Notification" in window)){toast("🔔 Este navegador no soporta notificaciones. El sonido y la vibración en la app sí funcionan.");return;}
+  var go=function(){
+    if(Notification.permission!=="granted"){toast("🔕 Avisos bloqueados: permití las notificaciones de Conecta Py en los ajustes del navegador/celular y probá de nuevo.");refreshNotifyBtn();return;}
+    CP.setupPush().then(function(sub){
+      refreshNotifyBtn();
+      if(!sub){toast("⚠️ No se pudo activar el aviso con app cerrada en este aparato. Probá instalando la app y aceptando notificaciones.");return;}
+      toast("🔔 Enviando aviso de prueba… debería sonar y vibrar ahora.");
+      var done=false;
+      var fallback=function(){if(done)return;done=true;CP.browserNotify("🔔 Prueba de Conecta Py","Si ves esto y vibró, los avisos funcionan en este aparato.","conecta-py-prueba");};
+      if(CP.auth&&CP.auth.currentUser){
+        CP.auth.currentUser.getIdToken().then(function(idToken){
+          return fetch(CP_PUSH_WORKER_URL,{method:"POST",
+            headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+            body:JSON.stringify({subscription:JSON.parse(JSON.stringify(sub)),title:"🔔 Prueba de Conecta Py",body:"Si ves esto y vibró, los avisos con app cerrada funcionan.",kind:"message"})});
+        }).then(function(r){if(!r.ok)throw new Error("worker "+r.status);done=true;
+          setTimeout(function(){toast("✅ Aviso de prueba enviado. Para la prueba final: cerrá la app y que otra persona te escriba o te llame.");},600);
+        }).catch(function(err){console.warn("testPush",err);fallback();});
+      }else fallback();
+    });
+  };
+  if(Notification.permission==="default")Notification.requestPermission().then(go).catch(go);
+  else go();
 };
 if("serviceWorker" in navigator&&navigator.serviceWorker.addEventListener){
   navigator.serviceWorker.addEventListener("message",function(ev){
@@ -2494,6 +2565,13 @@ CP.queuePush=function(toUid,title,body,kind){
               "Authorization":"Bearer "+idToken},
             body:JSON.stringify({subscription:u.pushSub,title:title,
               body:body,kind:kind||"message"})
+          }).then(function(r){
+            if(r.status===404||r.status===410){
+              /* Suscripcion vencida: se limpia para que ese aparato
+                 genere una nueva la proxima vez que abra la app. */
+              CP.db.collection("users").doc(toUid).set({pushSub:null,pushSubAt:Date.now()},{merge:true}).catch(function(){});
+            }
+            return r;
           });
         });
       }).catch(function(){});
@@ -2519,20 +2597,27 @@ document.addEventListener("DOMContentLoaded",refreshNotifyBtn);
 setTimeout(refreshNotifyBtn,800);
 $("btnNotify").addEventListener("click",function(){
   unlockAudio();
-  toast("🔔 Primero suena el MENSAJE (ding-dong corto)…");
-  playMessageSound();
-  setTimeout(function(){
-    toast("📞 Y así suena una LLAMADA (ring-ring fuerte, se repite hasta atender).");
-    playCallRingBurst();
-    if(navigator.vibrate)navigator.vibrate([700,250,700]);
-  },1100);
-  if("Notification" in window&&Notification.permission==="default"){
-    Notification.requestPermission().then(function(){refreshNotifyBtn();
-      if(Notification.permission==="granted")
-        CP.setupPush();
-        setTimeout(function(){toast("🔔 ¡Avisos activados! Mensaje = ding-dong corto · Llamada = ring-ring fuerte.");},2900);
-    }).catch(function(){});
-  }else refreshNotifyBtn();
+  var finish=function(){
+    refreshNotifyBtn();
+    if("Notification" in window&&Notification.permission==="granted"){
+      CP.setupPush().then(function(sub){
+        toast(sub?"🔔 ¡Avisos activados en este aparato! Tocá 🔔 Probar avisos para comprobar sonido y vibración."
+                 :"⚠️ Permiso aceptado, pero no se pudo guardar el aviso con app cerrada. Tocá 🔔 Probar avisos.");
+      });
+    }else if("Notification" in window&&Notification.permission==="denied"){
+      toast("🔕 Avisos bloqueados en este aparato: permití las notificaciones de Conecta Py en los ajustes del navegador/celular.");
+    }
+    playMessageSound();
+    setTimeout(function(){playCallRingBurst();if(navigator.vibrate)navigator.vibrate([700,250,700]);},1100);
+  };
+  if("Notification" in window&&Notification.permission==="default")
+    Notification.requestPermission().then(finish).catch(finish);
+  else finish();
+});
+var _btnTest=$("btnTestNotify");
+if(_btnTest)_btnTest.addEventListener("click",function(){CP.testPush();});
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden&&"Notification" in window&&Notification.permission==="granted")CP.setupPush();
 });
 
 /* ---------- Gente en línea ---------- */
@@ -2546,7 +2631,7 @@ CP.renderPeople=function(){
      showOnline es la preferencia; el viejo online=false era presencia
      vencida y ocultaba gente conectada, por eso se ignora si no hay showOnline. */
   var visible=CP.users.filter(function(u){
-    return u.id!==CP.uid&&!CP.blockedIds.has(u.id)&&u.showOnline!==false
+    return u.id!==CP.uid&&!CP.blockedIds.has(u.id)&&!CP.hiddenPeople[u.id]&&isCompleteUser(u)&&u.showOnline!==false
       &&(now-(u.lastSeen||0))<12*3600000
       &&(!fc||u.country===fc)&&(!fz||u.zone===fz);
   });
@@ -2573,6 +2658,7 @@ CP.renderPeople=function(){
                +'<button class="btn small" data-callperson="audio:'+escHtml(u.id)+'">📞 Llamar</button>'
                +'<button class="btn small" data-callperson="video:'+escHtml(u.id)+'">🎥 Videollamada</button>'
                :'<button class="btn small" data-request="'+escHtml(u.id)+'">💌 Solicitar charla</button>')
+      +'<button class="btn small ghost" data-hideperson="'+escHtml(u.id)+'">🗑️ Eliminar</button>'
       +'<button class="btn small ghost" data-block="'+escHtml(u.id)+'">🚫 Bloquear</button>'
       +'<button class="btn small ghost" data-report="'+escHtml(u.id)+'">⚠️ Reportar</button>'
       +'</div></div>';
@@ -2587,6 +2673,11 @@ CP.renderPeople=function(){
     var c=CP.chats.filter(function(x){return x.peerId===pid;})[0];
     if(c){openChat(c.id,c.peerId,c.peerName);setTimeout(function(){CP.startCall(type);},400);}
   });});
+  $$("#peopleList [data-hideperson]").forEach(function(b){b.addEventListener("click",function(){
+    var u=userById(b.dataset.hideperson),nm=(u&&u.name)||"este perfil";
+    if(confirm("🗑️ ¿Eliminar a "+nm+" de tu vista? Ya no va a ocupar lugar en tu lista de Gente. Podés volver a mostrarlo abajo, en “Perfiles eliminados de tu vista”.")){
+      CP.hidePerson(b.dataset.hideperson,nm);toast("🗑️ "+nm+" eliminado de tu vista.");
+    }});});
   $$("#peopleList [data-block]").forEach(function(b){b.addEventListener("click",function(){blockUser(b.dataset.block);});});
   $$("#peopleList [data-report]").forEach(function(b){b.addEventListener("click",function(){reportUser(b.dataset.report);});});
 };
@@ -2715,11 +2806,13 @@ function openChatList(){
   if(CP.chats.length){
     html+=CP.chats.map(function(c){
       var peer=userById(c.peerId);
-      return '<button class="conv-item'+(cur===c.id?" cur":"")+'" data-conv="'+escHtml(c.id)+'">'+
+      return '<div class="conv-item'+(cur===c.id?" cur":"")+'">'+
+        '<button class="conv-main" data-conv="'+escHtml(c.id)+'">'+
         '<span class="avatar">'+peerAvatarHtml(peer||{name:c.peerName})+"</span>"+
         '<span class="ci"><b>'+escHtml(c.peerName)+"</b><small>"+
         escHtml(c.lastMessage||"Conversación privada")+"</small></span>"+
-        (cur===c.id?"<span>✓</span>":"")+"</button>";
+        (cur===c.id?"<span>✓</span>":"")+"</button>"+
+        '<button class="btn small ghost" data-delchat="'+escHtml(c.id)+'" aria-label="Eliminar conversación">🗑️</button></div>';
     }).join("");
   }else{
     html+='<p class="muted" style="margin:6px 2px 12px">Todavía no tenés chats con personas. Andá a 🌎 Gente y enviá una solicitud de charla.</p>';
@@ -2727,6 +2820,15 @@ function openChatList(){
   html+='<div class="row" style="margin-top:8px"><button class="btn ghost" id="convClose">Cerrar</button></div>';
   openModal(html);
   $("convClose").addEventListener("click",closeModal);
+  $$("#modalBox [data-delchat]").forEach(function(b){
+    b.addEventListener("click",function(ev){
+      ev.stopPropagation();
+      var c=CP.chats.filter(function(x){return x.id===b.dataset.delchat;})[0];if(!c)return;
+      if(confirm("🗑️ ¿Eliminar la conversación con "+c.peerName+" de tu lista? Ya no va a ocupar lugar entre tus chats. Si esa persona te escribe de nuevo, la conversación vuelve a aparecer.")){
+        CP.hideChat(c);closeModal();toast("🗑️ Conversación con "+c.peerName+" eliminada de tu lista.");
+      }
+    });
+  });
   $$("#modalBox [data-conv]").forEach(function(b){
     b.addEventListener("click",function(){
       closeModal();
@@ -4542,7 +4644,7 @@ function startListeners(){
   db.collection("blocks").where("from","==",CP.uid).onSnapshot(function(snap){
     CP.blockedIds=new Set(snap.docs.map(function(d){return d.data().to;}));
     blocked=snap.docs.map(function(d){var b=d.data();return {id:b.to,name:b.toName||nameOf(b.to)};});
-    renderBlocked();CP.renderPeople();renderRequests();renderChallenges();
+    renderBlocked();renderHidden();CP.renderPeople();renderRequests();renderChallenges();
   },function(err){console.warn("blocks",err);});
 
   var prevReqIds=null;
@@ -4588,7 +4690,13 @@ function startListeners(){
       var peerId=(c.members||[]).filter(function(m){return m!==CP.uid;})[0];
       return {id:d.id,peerId:peerId,peerName:(c.names&&c.names[peerId])||nameOf(peerId),
         updatedAt:c.updatedAt||0,lastMessage:c.lastMessage||"",lastFrom:c.lastFrom||""};
-    }).filter(function(c){return c.peerId&&!CP.blockedIds.has(c.peerId);})
+    }).filter(function(c){
+      if(!c.peerId||CP.blockedIds.has(c.peerId))return false;
+      var h=CP.hiddenChats[c.id];
+      if(h&&(c.updatedAt||0)<=(h.updatedAt||0))return false;
+      if(h){delete CP.hiddenChats[c.id];saveHidden("cpHiddenChats",CP.hiddenChats);}
+      return true;
+    })
       .sort(function(a,b){return b.updatedAt-a.updatedAt;});
     if(prevChats){
       CP.chats.forEach(function(c){
