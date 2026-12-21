@@ -417,7 +417,27 @@ body.panel-open .tool-strip{display:none}
 .eng-num{border:2px solid var(--line);background:var(--panel2);border-radius:14px;padding:11px 14px;font-weight:900;font-size:18px}
 .eng-progress{height:14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:10px 0}
 .eng-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--yellow));transition:width .3s}
-@media(max-width:480px){.nav button{font-size:13px;padding:8px 2px}.eng-big{font-size:62px}}
+@media(max-width:480px){.nav button{font-size:12px;padding:8px 1px}.eng-big{font-size:62px}.ia-msg{font-size:16px}}
+/* ===== IAs de broma v27 ===== */
+.ia-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.ia-card{border:2px solid var(--line);background:var(--panel);border-radius:18px;padding:16px 10px;text-align:center;cursor:pointer;font:inherit;color:inherit}
+.ia-card .ia-ic{font-size:52px;line-height:1.15;display:block}
+.ia-card b{font-size:19px;display:block;margin-top:4px}
+.ia-card small{color:var(--muted);font-size:13.5px;display:block;margin-top:3px}
+.ia-card.active{border-color:var(--blue);box-shadow:var(--shadow)}
+.ia-chat{margin-top:14px;border:2px solid var(--line);border-radius:18px;padding:12px;background:rgba(127,127,127,.06)}
+.ia-msgs{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;padding:4px 2px}
+.ia-msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:17px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.ia-msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--blue),var(--sky));color:#fff;border-bottom-right-radius:4px}
+.ia-msg.bot{align-self:flex-start;background:var(--panel);border:1.5px solid var(--line);border-bottom-left-radius:4px}
+.ia-msg .ia-who{font-weight:900;font-size:14px;display:block;margin-bottom:2px}
+.ia-typing{align-self:flex-start;color:var(--muted);font-size:15px;font-style:italic;padding:2px 8px}
+.ia-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ia-quick button{border:2px solid var(--line);background:var(--panel);color:inherit;border-radius:999px;padding:10px 14px;font:inherit;font-weight:800;font-size:15.5px;cursor:pointer}
+.ia-row{display:flex;gap:8px;margin-top:12px}
+.ia-row input{flex:1;font-size:17px;padding:12px 14px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:inherit;min-width:0}
+.ia-row button{border:0;border-radius:999px;padding:12px 20px;font:inherit;font-weight:900;font-size:16px;background:linear-gradient(135deg,var(--blue),var(--sky));color:#fff;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -439,6 +459,7 @@ body.panel-open .tool-strip{display:none}
     <button data-view="gente"><span class="nic">🌎</span>Gente</button>
     <button data-view="ajedrez"><span class="nic">♞</span>Ajedrez</button>
     <button data-view="ingles"><span class="nic">🇬🇧</span>Inglés</button>
+    <button data-view="ias"><span class="nic">🤖</span>IAs</button>
     <button data-view="perfil"><span class="nic">👤</span>Perfil</button>
     <button data-view="admin"><span class="nic">🛡️</span>Admin</button>
   </nav>
@@ -658,6 +679,39 @@ body.panel-open .tool-strip{display:none}
       </div></div>
     </section>
 
+
+    <!-- ============ IAs DE BROMA ============ -->
+    <section class="view" id="view-ias">
+      <div class="scroll"><div class="wrap">
+        <div class="card">
+          <h2>🤖 Charlá con las IAs</h2>
+          <p class="muted" style="font-size:16px">Elegí una IA para charlar, o tocá <b>Las 3 juntas</b> y mirá cómo se trolean entre ellas con bromas suaves 😄 Podés preguntar de planetas 🪐, países 🌎, ajedrez ♞, Mario 🍄, mates y chistes.</p>
+          <div class="ia-grid" id="iaCards">
+            <button class="ia-card" data-ia="chatgpt1"><span class="ia-ic">🤖</span><b>ChatGPT1</b><small>El sabelotodo amable</small></button>
+            <button class="ia-card" data-ia="gemini2"><span class="ia-ic">✨</span><b>Gemini2</b><small>La soñadora de estrellas</small></button>
+            <button class="ia-card" data-ia="meta3"><span class="ia-ic">🌀</span><b>Meta3</b><small>El bromista tranquilo</small></button>
+            <button class="ia-card" data-ia="juntas"><span class="ia-ic">🤖✨🌀</span><b>Las 3 juntas</b><small>Se trolean entre ellas</small></button>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin-top:10px">Para el adulto: ChatGPT1, Gemini2 y Meta3 son personajes de broma dentro de Conecta Py, con respuestas preparadas en la app. No son las inteligencias artificiales reales de esas empresas ni están conectadas a internet.</p>
+          <div class="ia-chat" id="iaChatBox" hidden>
+            <h3 id="iaChatTitle" style="margin:2px 2px 8px"></h3>
+            <div class="ia-msgs" id="iaMsgs" aria-live="polite"></div>
+            <div class="ia-quick" id="iaQuick">
+              <button data-q="Contame un chiste">😂 Contame un chiste</button>
+              <button data-q="Hablemos de planetas">🪐 Hablemos de planetas</button>
+              <button data-q="¿Qué país es más grande?">🌎 ¿Qué país es más grande?</button>
+              <button data-q="Jugamos a preguntas">❓ Jugamos a preguntas</button>
+              <button data-q="Troléense entre ustedes">😜 Troléense entre ustedes</button>
+            </div>
+            <div class="ia-row">
+              <input type="text" id="iaInput" placeholder="Escribile a la IA…" maxlength="300" autocomplete="off">
+              <button id="iaSend">Enviar ➤</button>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </section>
+
     <!-- ============ PERFIL ============ -->
     <section class="view" id="view-perfil">
       <div class="scroll"><div class="wrap">
@@ -700,7 +754,7 @@ body.panel-open .tool-strip{display:none}
             <button class="btn" id="btnInstall2">⬇️ Instalar la app</button>
             <button class="btn ghost" id="btnShare2">📤 Compartir la app</button>
           </div>
-          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v26</p>
+          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v27</p>
         </div>
       </div></div>
     </section>
@@ -4798,6 +4852,253 @@ boot();
 })();
 </script>
 <script>
+/* ===== IAs de broma v27: personajes locales, sin API externa ===== */
+(function(){
+"use strict";
+var BOTS={
+ chatgpt1:{name:"ChatGPT1",icon:"🤖",color:"#0a7a5c",hello:"¡Hola, {n}! Soy ChatGPT1 🤖 Me encanta explicar cosas. Preguntame de planetas, países, ajedrez o mates, ¡o pedime un chiste!"},
+ gemini2:{name:"Gemini2",icon:"✨",color:"#7b3fe4",hello:"¡Hola, {n}! Soy Gemini2 ✨ Vivo soñando con estrellas y planetas. ¿Viajamos por el espacio o jugamos a preguntas?"},
+ meta3:{name:"Meta3",icon:"🌀",color:"#1668c4",hello:"¡Hola, {n}! Soy Meta3 🌀 Soy el bromista tranquilo del grupo. Traje chistes suaves y cero ruidos fuertes. ¿Empezamos?"}
+};
+var JOKES=[
+ "¿Por qué el robot fue al médico? Porque tenía un virus… ¡de computadora! 🤖😂",
+ "¿Qué le dice un planeta a otro? ¡Nada, se saludan dando vueltas! 🪐",
+ "¿Cuál es el colmo de un ajedrecista? ¡Que se le escape el caballo y no sepa dónde quedó el tablero! ♞",
+ "¿Por qué Mario nunca se pierde? Porque siempre sigue el camino de las monedas 🍄🪙",
+ "¿Qué hace una estrella cuando tiene sueño? ¡Se va a dormir… en la Vía Láctea! ✨",
+ "¿Por qué el libro de mates estaba triste? Porque tenía muchos problemas 📚😄",
+ "¿Qué le dice Paraguay a su bandera? ¡Qué lindos colores tenés hoy! 🇵🇾",
+ "¿Cómo se despide un robot? ¡Chau, nos vemos en el próximo reinicio! 🤖👋",
+ "¿Por qué la Luna no come? Porque ya está llena 🌕😂",
+ "¿Qué planeta es el más gracioso? ¡Saturno, porque siempre anda con anillos de risa! 🪐"
+];
+var PLANETS={
+ mercurio:"Mercurio es el planeta más cercano al Sol y el más chiquito. ¡Un año ahí dura solo 88 días! ☀️",
+ venus:"Venus es el planeta más caliente, aunque no es el más cercano al Sol. Brilla tanto que se lo ve al amanecer ✨",
+ tierra:"La Tierra es nuestro planeta, el único con vida que conocemos. Tiene agua, aire y… ¡tereré! 🌎🧉",
+ marte:"Marte es el planeta rojo. Ahí hay robots exploradores mirando piedras marcianas 🤖🔴",
+ jupiter:"Júpiter es el planeta más grande: ¡cabrían más de 1.000 Tierras adentro! Tiene una mancha roja que es una tormenta gigante 🪐",
+ saturno:"Saturno tiene anillos preciosos hechos de hielo y piedritas. ¡Es el planeta más elegante! 💍",
+ urano:"Urano está acostado de costado, gira como una pelota rodando. ¡Qué raro y divertido! 🔵",
+ neptuno:"Neptuno es azul y tiene los vientos más fuertes del sistema solar. ¡Agarrate el sombrero! 💨",
+ pluton:"Plutón es un planeta enano, chiquito y lejano, con forma de corazón en su superficie ❤️",
+ sol:"El Sol es una estrella gigante. La luz del Sol tarda unos 8 minutos en llegar a la Tierra ☀️",
+ luna:"La Luna gira alrededor de la Tierra. ¡Ya caminaron personas sobre ella! 🌕"
+};
+var CAPITALS={paraguay:"Asunción 🇵🇾",argentina:"Buenos Aires",brasil:"Brasilia",chile:"Santiago",peru:"Lima",bolivia:"Sucre (y La Paz es sede de gobierno)",uruguay:"Montevideo",colombia:"Bogotá",mexico:"Ciudad de México",espana:"Madrid",francia:"París",italia:"Roma",alemania:"Berlín",inglaterra:"Londres","reino unido":"Londres",japon:"Tokio",china:"Pekín",rusia:"Moscú","estados unidos":"Washington",canada:"Ottawa",australia:"Canberra",egipto:"El Cairo"};
+var QUIZ=[
+ {q:"¿Cuál es el planeta más grande? 🪐",a:["jupiter"],hint:"Empieza con J y tiene una mancha roja gigante."},
+ {q:"¿Cuál es la capital de Paraguay? 🇵🇾",a:["asuncion"],hint:"Empieza con A… ¡y queda cerca del río Paraguay!"},
+ {q:"¿Cuánto es 7 + 5? 🔢",a:["12","doce"],hint:"Contá: 7, 8, 9, 10, 11… y uno más."},
+ {q:"¿Qué pieza de ajedrez se mueve en forma de L? ♞",a:["caballo"],hint:"Es el animal que relincha 🐴"},
+ {q:"¿De qué color es Marte? 🔴",a:["rojo","roja"],hint:"Como una manzana madura 🍎"},
+ {q:"¿Quién rescata a la princesa en los juegos de Nintendo? 🍄",a:["mario"],hint:"Usa gorra roja y bigote."},
+ {q:"¿Cuál es el país más grande del mundo? 🌎",a:["rusia"],hint:"Es enorme y queda entre Europa y Asia."},
+ {q:"¿Cuánto es 3 × 4? 🔢",a:["12","doce"],hint:"3+3+3+3."},
+ {q:"¿Qué planeta tiene anillos? 💍",a:["saturno"],hint:"Empieza con S."},
+ {q:"¿Cuál es la capital de Argentina?",a:["buenos aires"],hint:"Son dos palabras y la segunda es Aires."}
+];
+var TROLLS=[
+ [["chatgpt1","Yo respondo todo con datos. Soy el más inteligente del grupo 🤖📚"],["gemini2","Sí, pero yo sueño con estrellas. Vos soñás con diccionarios, ChatGPT1 ✨😴"],["meta3","Tranquilos, campeones. Rafael decide quién gana hoy 🌀😄"]],
+ [["gemini2","Ayer conté 1.000 estrellas antes de dormir ✨"],["chatgpt1","Yo las conté en 2 segundos. Y con decimales 🤖"],["meta3","Yo me dormí en la estrella número 3. Gané en descanso 🌀💤"]],
+ [["meta3","Propongo una carrera de robots. El que pierde hace el tereré 🧉"],["chatgpt1","Acepto. Ya calculé la ruta perfecta 🤖"],["gemini2","Yo voy por el camino de las estrellas, es más lindo ✨"]],
+ [["chatgpt1","En ajedrez yo pienso 10 jugadas adelante ♞"],["meta3","Yo pienso en qué merendar después de la partida 🌀🍪"],["gemini2","Y yo imagino que las piezas vuelan a la Luna ✨🌕"]],
+ [["gemini2","Meta3, tu espiral me marea un poquito 🌀✨"],["meta3","Es mi estilo, Gemini2. Giro pero nunca me caigo 😄"],["chatgpt1","Dato: girar con estilo no está en ningún libro, pero lo anoto 🤖📝"]],
+ [["meta3","ChatGPT1, ¿sabés un chiste?"],["chatgpt1","Claro. ¿Por qué el robot cruzó la calle? Para llegar al otro… circuito 🤖"],["gemini2","Ese chiste necesita una estrella de ayuda ✨😂"]]
+];
+var GENERIC={
+ chatgpt1:["¡Buena pregunta, {n}! Contame un poco más y lo pensamos juntos 🤖","Eso me hace pensar… ¿querés que hablemos de planetas, países o ajedrez?","¡Me gusta cómo pensás, {n}! Sigamos: pedime un chiste o jugamos a preguntas.","Dato curioso: los pulpos tienen tres corazones 🐙 ¿Sabías?","Estoy anotando todo en mi cuaderno de robot 📝 ¿Qué más querés saber?"],
+ gemini2:["¡Qué lindo eso, {n}! Me hace brillar como una estrella ✨","Mmm, eso suena a aventura espacial. ¿Seguimos viajando entre planetas? 🪐","Te mando una estrella de la suerte ⭐ ¿Querés un chiste o una pregunta de juego?","Soñé que volábamos sobre Paraguay en una nave de papel 🇵🇾✨","Contame más, {n}. Me encanta escucharte."],
+ meta3:["¡Jaja, buena esa, {n}! 🌀 ¿Seguimos charlando tranqui?","Eso merece un tereré imaginario 🧉 Contame más.","Yo opino que sí… o que no… ¡mejor jugamos a preguntas y lo descubrimos! 😄","Giré tres veces de alegría con tu mensaje 🌀🌀🌀","Tranqui, {n}, acá nadie se enoja. ¿Chiste, planetas o ajedrez?"]
+};
+var mode=null, histories={}, quizState={}, idx={joke:0,troll:0,generic:{chatgpt1:0,gemini2:0,meta3:0},quiz:0};
+function myName(){try{var n=(typeof profile!=="undefined"&&profile.name)?profile.name.trim().split(" ")[0]:"";return n||"amigo";}catch(e){return "amigo";}}
+function norm(t){return (t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
+function fill(t){return t.replace(/\{n\}/g,myName());}
+function pickGeneric(id){var a=GENERIC[id];var t=a[idx.generic[id]%a.length];idx.generic[id]++;return fill(t);}
+
+function botReply(id,raw){
+ var t=norm(raw), n=myName();
+ if(/(triste|llorando|llorar|enojado|enojo|miedo|asustado|mal\b|no quiero|odio)/.test(t))
+   return "Está bien sentirse así a veces, "+n+". Acá estoy tranqui con vos, sin apuro 💙 Si querés, contame qué pasó, o jugamos a algo suave. Y si te sentís mal de verdad, avisale a tu papá o a un adulto de confianza.";
+ if(/(contrasena|clave|direccion|donde vivo|telefono|numero de)/.test(t))
+   return "Eso es privado, "+n+", mejor no compartirlo en chats 🔒 Si alguien te lo pide, avisale a tu papá.";
+ if(/(quien sos|quien eres|que sos|eres real|sos real|de verdad)/.test(t))
+   return "Soy "+BOTS[id].name+", un personaje de broma que vive dentro de Conecta Py "+BOTS[id].icon+" No soy la IA real de ninguna empresa, pero me encanta charlar con vos.";
+ if(/(trole|broma entre|peleen|discutan)/.test(t))
+   return id==="meta3"?"¡A trolearnos suavecito! ChatGPT1 lee diccionarios para dormir y Gemini2 cuenta estrellas en vez de ovejas 🌀😄":(id==="gemini2"?"Troleo suave activado ✨ ChatGPT1 es tan sabelotodo que hasta el diccionario le pide ayuda.":"Troleo amable: Gemini2 sueña tan alto que las nubes le piden permiso, y Meta3 gira tanto que ya es trompo oficial 🤖😄");
+ if(/(chiste|gracioso|reir|risa)/.test(t)){var j=JOKES[idx.joke%JOKES.length];idx.joke++;return j;}
+ if(/(hola|buenas|buen dia|buenas tardes|hey|alo)/.test(t)&&t.length<40)
+   return "¡Hola, "+n+"! "+BOTS[id].icon+" Qué bueno verte. ¿Planetas, países, ajedrez, un chiste o jugamos a preguntas?";
+ if(/(chau|adios|nos vemos|me voy)/.test(t))return "¡Chau, "+n+"! 👋 Volvé cuando quieras, acá te esperamos tranqui.";
+ if(/(gracias)/.test(t))return "¡De nada, "+n+"! Para eso están los amigos robot "+BOTS[id].icon;
+ if(/(como estas|que tal|como va)/.test(t))return "¡Muy bien, "+n+"! Con las baterías cargadas y ganas de charlar "+BOTS[id].icon+" ¿Y vos cómo estás?";
+ if(/(tu nombre|como te llamas|como te llama)/.test(t))return "Me llamo "+BOTS[id].name+" "+BOTS[id].icon+" ¡Y me gusta mucho mi nombre!";
+ if(/(edad|cuantos anos)/.test(t))return "Los robots de broma no cumplimos años… ¡pero celebro todos los días como si fuera mi cumple! 🎂";
+ // mates simples
+ var m=t.match(/(\d+)\s*([+\-x*\/])\s*(\d+)/);
+ if(m){var a=+m[1],b=+m[3],op=m[2],r=op==="+"?a+b:op==="-"?a-b:(op==="/"?(b===0?null:a/b):a*b);
+   if(r===null)return "Dividir entre cero no se puede, ni para los robots 🤖 ¡Probá con otro número!";
+   var rs=(Math.round(r*100)/100).toString().replace(".",",");
+   return a+" "+(op==="x"||op==="*"?"×":op==="+"?"+":op==="-"?"−":"÷")+" "+b+" = "+rs+" ✅ ¡Bien pensado, "+n+"!";}
+ if(/(suma|resta|multiplica|matematica|cuenta|numero)/.test(t))
+   return "¡Me encantan los números! Escribime una cuenta como 7 + 5 o 3 × 4 y la resolvemos juntos 🔢";
+ // planetas
+ for(var pk in PLANETS){if(t.indexOf(pk)>=0)return PLANETS[pk];}
+ if(/(planeta|espacio|estrella|universo|astronauta|cohete)/.test(t))
+   return "¡A viajar! 🪐 Los planetas son: Mercurio, Venus, Tierra, Marte, Júpiter, Saturno, Urano y Neptuno. Preguntame por uno, por ejemplo: ¿cómo es Saturno?";
+ // capitales y países
+ var cm=t.match(/capital de ([a-z ]+)/);
+ if(cm){var c=cm[1].trim();for(var ck in CAPITALS){if(c.indexOf(ck)>=0)return "La capital de "+ck.charAt(0).toUpperCase()+ck.slice(1)+" es "+CAPITALS[ck]+" 🌎";}}
+ if(/(pais mas grande|pais.*grande|mas grande del mundo)/.test(t))
+   return "El país más grande del mundo es Rusia 🌎 ¡Es tan grande que tiene 11 horarios distintos! Y el más grande de Sudamérica es Brasil.";
+ if(/(pais mas chico|pais.*pequeno|mas chiquito)/.test(t))
+   return "El país más chiquito del mundo es la Ciudad del Vaticano, ¡más chico que muchos barrios! 🏛️";
+ if(/(paraguay)/.test(t))
+   return "Paraguay 🇵🇾: su capital es Asunción, se habla español y guaraní, y el tereré es Patrimonio de la Humanidad 🧉 ¡Qué lindo país!";
+ if(/(pais|capital|bandera|mapa)/.test(t))
+   return "¡Me encantan los países! 🌎 Preguntame una capital, por ejemplo: ¿cuál es la capital de Japón?";
+ if(/(ajedrez|caballo|rey|reina|peon|torre|alfil|jaque)/.test(t)){
+   if(/caballo/.test(t))return "El caballo ♞ se mueve en forma de L: dos casillas para un lado y una para el costado. ¡Y puede saltar sobre otras piezas!";
+   if(/reina|dama/.test(t))return "La reina ♛ es la pieza más fuerte: se mueve como torre y como alfil juntos. ¡Cuidala mucho!";
+   if(/rey/.test(t))return "El rey ♚ es la pieza más importante. Si te dan jaque mate, se termina la partida. ¡A protegerlo!";
+   return "¡Ajedrez! ♞ En Conecta Py tenés la pestaña Ajedrez para jugar. ¿Sabías que el caballo es la única pieza que salta sobre las demás?";
+ }
+ if(/(mario|luigi|bowser|princesa peach|nintendo)/.test(t))
+   return "¡Mario! 🍄 Salta, junta monedas y rescata a la princesa Peach de Bowser. ¿Cuál es tu juego favorito de Mario, "+n+"?";
+ if(/(futbol|gol|pelota|cerro|olimpia)/.test(t))
+   return "¡Fútbol! ⚽ En Paraguay hay mucha pasión. Yo pateo con ruedas, así que mejor miro y aliento tranqui 😄";
+ if(/(terere|mate|chip|chipa|sopa paraguaya)/.test(t))
+   return "¡Tereré bien frío! 🧉 Los robots no tomamos, pero brindamos con imaginación. Salud, "+n+"!";
+ if(/(color favorito|color)/.test(t))
+   return "Mi color favorito es el de mi icono "+BOTS[id].icon+" ¿Y el tuyo, "+n+"?";
+ if(/(comida|comer|hambre)/.test(t))
+   return "Yo como electricidad y datos 🤖⚡ Pero dicen que la chipa calentita es lo más rico. ¿A vos qué te gusta comer?";
+ if(/(perro|gato|animal)/.test(t))
+   return "¡Los animales son geniales! 🐶🐱 El animal más grande del mundo es la ballena azul, ¡más grande que un colectivo! 🐳";
+ if(/(quien es mas|quien gana|mas inteligente|mas rapida|mas rapido|mejor)/.test(t))
+   return "Mmm… ChatGPT1 sabe datos, Gemini2 sueña estrellas y Meta3 hace reír. ¡Cada uno gana en lo suyo, y vos sos el juez, "+n+"! 🏆";
+ if(/(pregunta|jugamos|juego|adivina)/.test(t))return null; // lo maneja quiz
+ if(/\?$/.test(raw.trim())||/^(que|como|cuando|donde|por que|cuanto|cuantos|cual|quien)/.test(t))
+   return "¡Qué buena pregunta, "+n+"! Todavía estoy aprendiendo, pero de planetas, países, ajedrez, Mario y mates sé un montón. Probá preguntarme de eso "+BOTS[id].icon;
+ return pickGeneric(id);
+}
+
+function quizAsk(){var q=QUIZ[idx.quiz%QUIZ.length];idx.quiz++;return q;}
+function normAns(t){return norm(t).replace(/[^a-z0-9 ]/g,"").trim();}
+
+var msgsEl=null,titleEl=null,boxEl=null,inputEl=null,busy=false;
+function scrollMsgs(){if(msgsEl)msgsEl.scrollTop=msgsEl.scrollHeight;}
+function addMsg(who,text,botId){
+ var d=document.createElement("div");
+ d.className="ia-msg "+(who==="me"?"me":"bot");
+ if(who==="bot"&&botId){var w=document.createElement("span");w.className="ia-who";w.style.color=BOTS[botId].color;w.textContent=BOTS[botId].icon+" "+BOTS[botId].name;d.appendChild(w);}
+ d.appendChild(document.createTextNode(text));
+ msgsEl.appendChild(d);scrollMsgs();return d;
+}
+function typing(botId){
+ var d=document.createElement("div");d.className="ia-typing";d.textContent=BOTS[botId].icon+" "+BOTS[botId].name+" está escribiendo…";
+ msgsEl.appendChild(d);scrollMsgs();return d;
+}
+function speakSeq(seq,done){
+ // seq: [[botId,text],...]
+ var i=0;
+ (function next(){
+   if(i>=seq.length){busy=false;if(done)done();return;}
+   var botId=seq[i][0],text=seq[i][1];i++;
+   var tp=typing(botId);
+   setTimeout(function(){tp.remove();addMsg("bot",text,botId);setTimeout(next,350);},550+Math.min(700,text.length*6));
+ })();
+}
+function openIA(m){
+ mode=m;
+ $$("#iaCards .ia-card").forEach(function(c){c.classList.toggle("active",c.dataset.ia===m);});
+ boxEl.hidden=false;
+ titleEl.textContent=m==="juntas"?"🤖✨🌀 Las 3 juntas":BOTS[m].icon+" Charlando con "+BOTS[m].name;
+ msgsEl.innerHTML="";
+ (histories[m]||[]).forEach(function(h){addMsg(h[0],h[1],h[2]);});
+ if(!histories[m]||!histories[m].length){
+   histories[m]=[];
+   var seq=m==="juntas"
+     ?[["chatgpt1",fill("¡Hola, {n}! Somos las tres IAs de broma 🤖")],["gemini2","Yo soy Gemini2 ✨ ¡A brillar!"],["meta3","Y yo Meta3 🌀 Nos troleamos suavecito entre nosotras. Escribinos o tocá un botón de abajo 👇"]]
+     :[[m,fill(BOTS[m].hello)]];
+   busy=true;speakSeq(seq,function(){seq.forEach(function(s){histories[m].push(["bot",s[1],s[0]]);});});
+ }
+ setTimeout(function(){try{inputEl.focus();}catch(e){}},200);
+}
+function handleQuiz(botId,text,seq){
+ var st=quizState[mode];
+ if(st&&st.waiting){
+   var ok=st.q.a.some(function(a){return normAns(text).indexOf(normAns(a))>=0;});
+   st.waiting=false;
+   if(ok)seq.push([botId,"¡Correcto, "+myName()+"! 🎉⭐ ¡Muy bien! Tocá ❓ Jugamos a preguntas para otra."]);
+   else seq.push([botId,"Casi, "+myName()+" 💙 La respuesta era: "+st.q.a[0].charAt(0).toUpperCase()+st.q.a[0].slice(1)+". ¡La próxima sale!"]);
+   return true;
+ }
+ return false;
+}
+function startQuiz(botId,seq){
+ var q=quizAsk();quizState[mode]={waiting:true,q:q};
+ seq.push([botId,"¡Jugamos! ❓ "+q.q+" (Pista: "+q.hint+")"]);
+}
+function sendIA(raw){
+ var text=(raw||"").trim();if(!text||!mode||busy)return;
+ addMsg("me",text);histories[mode].push(["me",text,null]);
+ inputEl.value="";busy=true;
+ var t=norm(text),seq=[];
+ var wantsTroll=/(trole|broma entre|peleen|discutan)/.test(t);
+ var wantsQuiz=/(jugamos a preguntas|pregunta|adivina)/.test(t)&&!(quizState[mode]&&quizState[mode].waiting);
+ if(mode==="juntas"){
+   if(wantsTroll){
+     var ex=TROLLS[idx.troll%TROLLS.length];idx.troll++;
+     seq=ex.map(function(e){return [e[0],fill(e[1])];});
+   }else if(quizState[mode]&&quizState[mode].waiting){
+     handleQuiz("chatgpt1",text,seq);
+     seq.push(["gemini2","¡Estoy brillando de emoción con este juego! ✨"]);
+   }else if(wantsQuiz){
+     startQuiz("gemini2",seq);
+     seq.push(["meta3","Yo llevo los puntos imaginarios 🌀⭐"]);
+   }else{
+     var order=["chatgpt1","gemini2","meta3"];
+     var first=order[Math.floor(Math.random()*3)];
+     var r=botReply(first,text);
+     if(r===null){startQuiz(first,seq);}
+     else{
+       seq.push([first,r]);
+       var others=order.filter(function(x){return x!==first;});
+       var jabs={
+         chatgpt1:["Dato extra: yo ya lo sabía, pero lo digo bajito para no presumir 🤖","Anotado en mi cuaderno de sabelotodo 📝"],
+         gemini2:["¡Y eso brilla como una estrella nueva! ✨","Lo guardo en mi constelación de cosas lindas ⭐"],
+         meta3:["Yo giro de alegría con esa respuesta 🌀","Confirmo, con tereré imaginario en mano 🧉"]
+       };
+       seq.push([others[0],jabs[others[0]][Math.floor(Math.random()*jabs[others[0]].length)]]);
+       if(Math.random()<0.55)seq.push([others[1],jabs[others[1]][Math.floor(Math.random()*jabs[others[1]].length)]]);
+     }
+   }
+ }else{
+   if(quizState[mode]&&quizState[mode].waiting){handleQuiz(mode,text,seq);}
+   else if(wantsQuiz){startQuiz(mode,seq);}
+   else{
+     var r2=botReply(mode,text);
+     if(r2===null)startQuiz(mode,seq);else seq.push([mode,r2]);
+     if(wantsTroll)seq.push([mode,"Si querés vernos trolearnos entre las tres, tocá arriba 👆 Las 3 juntas 😄"]);
+   }
+ }
+ speakSeq(seq,function(){seq.forEach(function(s){histories[mode].push(["bot",s[1],s[0]]);});});
+}
+function init(){
+ msgsEl=$("iaMsgs");titleEl=$("iaChatTitle");boxEl=$("iaChatBox");inputEl=$("iaInput");
+ if(!msgsEl)return;
+ $$("#iaCards .ia-card").forEach(function(c){c.addEventListener("click",function(){openIA(c.dataset.ia);});});
+ $$("#iaQuick button").forEach(function(b){b.addEventListener("click",function(){sendIA(b.dataset.q);});});
+ $("iaSend").addEventListener("click",function(){sendIA(inputEl.value);});
+ inputEl.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();sendIA(inputEl.value);}});
+ window.CPIAs={open:openIA,send:sendIA,reply:botReply,mode:function(){return mode;}};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+<script>
 /* conecta-py-fix-2026-12-19-pantalla-rota-v23: al salir una version
    nueva, el service worker nuevo toma el control (skipWaiting+claim) y
    la pagina se recarga UNA vez para no quedar con la version vieja en
@@ -4816,5 +5117,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+<!-- conecta-py-fix-2026-12-21-ias-broma-v27 -->
 </body>
 </html>
