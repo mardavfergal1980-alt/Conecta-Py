@@ -508,6 +508,17 @@ body.panel-open .tool-strip{display:none}
 .kid-drawbtn.pink{background:linear-gradient(135deg,#e84393,#fd79a8)}
 .kid-library{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:8px}
 .kid-library[hidden],.kid-studio[hidden]{display:none}
+.kid-editor{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;padding-top:8px}
+.kid-editor[hidden]{display:none}
+#edPanel{flex:none;height:74px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+#edPanel .kid-strip{height:100%;align-items:center;padding:6px 8px;gap:7px;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+#edPanel .kid-strip[hidden]{display:none}
+#edTextColors,#edDrawColors{display:contents}
+.ed-text-input{flex:none;width:190px;border:2px solid var(--line);background:var(--panel2);border-radius:999px;padding:10px 16px;font-weight:900;font-size:16px}
+.ed-vol{flex:none;display:flex;align-items:center;gap:6px;font-weight:900;font-size:13px}
+.ed-vol input[type=range]{width:90px;accent-color:#e84393}
+.kid-vid .kv-btns button.kv-edit{background:linear-gradient(135deg,#e84393,#fd79a8)}
+#edTitle{flex:.95}#edExportBtn{flex:1.3}
 .kid-big{padding:11px 18px;font-size:15.5px}
 .kid-setup-card{margin-top:8px}
 .kid-av{width:54px;height:54px;font-size:30px}
@@ -843,6 +854,61 @@ body.panel-open .tool-strip{display:none}
             <div class="kid-safe">🔒 <b>Para mamá y papá:</b> este es un estudio de práctica seguro. Los videos y fotos quedan <b>solo en este aparato</b>: no se sube nada a internet ni a YouTube, no hay chat con extraños ni enlaces externos. Para compartir un video, un adulto puede descargarlo con el botón ⬇️ de cada video.</div>
           </div>
         </div>
+        <div class="kid-editor" id="kidEditor" hidden>
+          <div class="kid-controls">
+            <button class="kid-ctl" id="edBackBtn">⬅️ Volver</button>
+            <button class="kid-ctl pink" id="edTitle" disabled>🖼️ Editar</button>
+            <button class="kid-ctl green" id="edSavePhotoBtn">💾 Foto</button>
+            <button class="kid-ctl rec" id="edExportBtn">🎬 Crear video</button>
+          </div>
+          <div class="kid-stage">
+            <div class="kid-frame">
+              <canvas id="edCanvas" width="540" height="720"></canvas>
+              <p class="kid-cammsg" id="edMsg"></p>
+            </div>
+          </div>
+          <div class="kid-cats" id="edCats" role="tablist" aria-label="Herramientas del editor">
+            <button class="kid-cat active" data-ecat="filtros">🌅 Filtros</button>
+            <button class="kid-cat" data-ecat="marcos">🖼️ Marcos</button>
+            <button class="kid-cat" data-ecat="stickers">💖 Stickers</button>
+            <button class="kid-cat" data-ecat="texto">✍️ Texto</button>
+            <button class="kid-cat" data-ecat="dibujar">✏️ Dibujar</button>
+            <button class="kid-cat" data-ecat="efectos">✨ Efectos</button>
+            <button class="kid-cat" data-ecat="musica">🎵 Música</button>
+          </div>
+          <div id="edPanel">
+            <div class="kid-strip" data-epanel="filtros" id="edFilters"></div>
+            <div class="kid-strip" data-epanel="marcos" id="edFrames" hidden></div>
+            <div class="kid-strip" data-epanel="stickers" hidden>
+              <span id="edStickers" style="display:contents"></span>
+              <button class="kid-drawbtn" id="edStickerBig">➕ Grande</button>
+              <button class="kid-drawbtn orange" id="edStickerSmall">➖ Chico</button>
+              <button class="kid-drawbtn pink" id="edStickerDel">🗑️ Sacar</button>
+            </div>
+            <div class="kid-strip" data-epanel="texto" hidden>
+              <input class="ed-text-input" id="edTextInput" type="text" maxlength="28" placeholder="✍️ Escribí tu texto…" autocomplete="off">
+              <span id="edTextColors"></span>
+            </div>
+            <div class="kid-strip" data-epanel="dibujar" hidden>
+              <button class="kid-drawbtn" id="edDrawBtn">✏️ Dibujar</button>
+              <button class="kid-drawbtn orange" id="edEraserBtn">🧽 Borrador</button>
+              <button class="kid-drawbtn pink" id="edClearDrawBtn">🗑️ Limpiar</button>
+              <span id="edDrawColors"></span>
+            </div>
+            <div class="kid-strip" data-epanel="efectos" id="edEffects" hidden></div>
+            <div class="kid-strip" data-epanel="musica" hidden>
+              <span id="edMusic" style="display:contents"></span>
+              <span class="ed-vol">🎵 <input type="range" id="edMusicVol" min="0" max="1" step="0.1" value="0.9" aria-label="Volumen de la música"></span>
+              <span class="ed-vol" id="edOrigVolRow" hidden>🔊 Original <input type="range" id="edOrigVol" min="0" max="1" step="0.1" value="0.7" aria-label="Volumen original del video"></span>
+              <span id="edDurRow">
+                <button class="kid-cat" data-dur="5">5 seg</button>
+                <button class="kid-cat active" data-dur="8">8 seg</button>
+                <button class="kid-cat" data-dur="12">12 seg</button>
+              </span>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
@@ -888,7 +954,7 @@ body.panel-open .tool-strip{display:none}
             <button class="btn" id="btnInstall2">⬇️ Instalar la app</button>
             <button class="btn ghost" id="btnShare2">📤 Compartir la app</button>
           </div>
-          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v29</p>
+          <p class="muted" id="appVersion" style="margin-top:14px;font-size:13px">Conecta Py · Versión v30</p>
         </div>
       </div></div>
     </section>
@@ -5219,7 +5285,7 @@ var recorder=null,recChunks=[],recStart=0,recTimer=null,recording=false,paused=f
 var audioCtx=null,audioDest=null,micSource=null;
 var AVATARS=["🦄","🐱","🐶","⭐","🌈","🦋","🐰","🚀","🍓","🐼","🦁","🐸"];
 var COLORS=["#e84393","#6c5ce7","#00b8d9","#1faa59","#f39c12","#e02424","#fd79a8","#0984e3"];
-var FILTERS=[["none","🚫","Sin filtro"],["gato","🐱","Gatito"],["perro","🐶","Perrito"],["corona","👑","Corona"],["estrella","⭐","Gafas estrella"],["corazon","❤️","Gafas corazón"],["bigotes","🥸","Bigotes"],["arcoiris","🌈","Arcoíris"],["confeti","🎉","Confeti"],["burbujas","🫧","Burbujas"],["marco","🖼️","Marco"]];
+var FILTERS=[["none","🚫","Sin filtro"],["gato","🐱","Gatito"],["perro","🐶","Perrito"],["corona","👑","Corona"],["estrella","⭐","Gafas estrella"],["corazon","❤️","Gafas corazón"],["bigotes","🥸","Bigotes"],["arcoiris","🌈","Arcoíris"],["confeti","🎉","Confeti"],["burbujas","🫧","Burbujas"],["marco","🖼️","Marco"],["destellos","✨","Destellos"],["corazones","💖","Corazones"],["petalos","🌸","Pétalos"],["nieve","❄️","Nieve"],["luz","🌟","Luz dorada"]];
 var SCENES=[["none","🚫","Sin fondo"],["cielo","☁️","Cielo"],["arcoiris","🌈","Arcoíris"],["espacio","🚀","Espacio"],["fiesta","🎈","Fiesta"],["playa","🏖️","Playa"]];
 var DRAW_COLORS=["#ff2e88","#ff4040","#f39c12","#ffd32a","#1faa59","#00b8d9","#6c5ce7","#ffffff","#17203a"];
 var STICKERS=["⭐","❤️","😀","🎈","🦄","🌈","🍓","🐱"];
@@ -5403,7 +5469,8 @@ function drawFilter(t){
     ctx.strokeStyle="#17203a";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(cx-45,cy-45);ctx.lineTo(cx+45,cy-45);ctx.stroke();
   }else if(filter==="bigotes"){
     ctx.font="150px serif";ctx.fillText("🥸",cx,cy+55);
-  }else if(filter==="arcoiris"){rainbow(60);ctx.font="76px serif";ctx.fillText("☁️",52,268);ctx.fillText("☁️",W-52,268);}
+  }else if(filter==="destellos"||filter==="corazones"||filter==="petalos"||filter==="nieve"||filter==="luz"){drawEffectParticles(ctx,t,filter,particles);}
+  else if(filter==="arcoiris"){rainbow(60);ctx.font="76px serif";ctx.fillText("☁️",52,268);ctx.fillText("☁️",W-52,268);}
   else if(filter==="confeti"||filter==="burbujas"){
     if(particles.length<70&&Math.random()<.7)particles.push({x:Math.random()*W,y:-20,s:14+Math.random()*22,v:1.6+Math.random()*2.6,r:Math.random()*6.28,c:DRAW_COLORS[Math.floor(Math.random()*DRAW_COLORS.length)]});
     particles=particles.filter(function(p){return p.y<H+40;});
@@ -5416,7 +5483,7 @@ function drawFilter(t){
     ctx.lineWidth=30;ctx.strokeStyle=channel.color;rr(18,18,W-36,H-36,44);ctx.stroke();
     ctx.font="58px serif";ctx.fillText("⭐",52,58);ctx.fillText("⭐",W-52,58);ctx.fillText("❤️",52,H-52);ctx.fillText("❤️",W-52,H-52);
   }
-  if(filter!=="confeti"&&filter!=="burbujas")particles=[];
+  if(["confeti","burbujas","destellos","corazones","petalos","nieve"].indexOf(filter)<0)particles=[];
 }
 function render(t){
   requestAnimationFrame(render);
@@ -5734,7 +5801,7 @@ function refreshVids(){
       return '<div class="kid-vid" data-id="'+i.id+'">'+
         (i.thumb?'<img src="'+i.thumb+'" alt="">':'<img alt="">')+
         '<div class="kv-body"><div class="kv-date">'+(i.kind==="foto"?"📸":"🎬")+" "+esc(i.name||"")+"<br>"+d.toLocaleDateString("es")+" · "+fmtBytes(i.size||0)+"</div>"+
-        '<div class="kv-btns"><button data-act="play" aria-label="Ver">▶️</button><button data-act="down" aria-label="Descargar">⬇️</button><button data-act="del" class="kv-del" aria-label="Borrar">🗑️</button></div></div></div>';
+        '<div class="kv-btns"><button data-act="play" aria-label="Ver">▶️</button><button data-act="edit" class="kv-edit" aria-label="Editar">✏️ Editar</button><button data-act="down" aria-label="Descargar">⬇️</button><button data-act="del" class="kv-del" aria-label="Borrar">🗑️</button></div></div></div>';
     }).join("");
     Array.prototype.forEach.call($("kidVids").children,function(card){
       var id=+card.dataset.id;
@@ -5742,6 +5809,7 @@ function refreshVids(){
       Array.prototype.forEach.call(card.querySelectorAll("button"),function(b){
         b.addEventListener("click",function(){
           if(b.dataset.act==="play")playItem(item);
+          else if(b.dataset.act==="edit")openEditor(item);
           else if(b.dataset.act==="down"){
             var ext=item.kind==="foto"?".jpg":(item.blob.type.indexOf("mp4")>=0?".mp4":".webm");
             downloadBlob(item.blob,(item.name||"mi-video").replace(/[^\wáéíóúñ -]/gi,"")+ext);
@@ -5780,6 +5848,377 @@ function strip(el,items,attr,activeVal,cb){
     });
   });
 }
+/* ===== Editor v30: editar fotos/videos alzados o grabados =====
+   Filtros de color, marcos, stickers atractivos, texto, dibujo,
+   efectos de destellos/corazones/petalos/nieve/luz dorada y musica
+   libre generada en la app. Foto + musica = video corto con zoom.
+   Todo local en el aparato. */
+var ed={open:false,item:null,kind:"foto",img:null,vid:null,url:null,filter:"none",frame:"none",
+  effect:"none",stickers:[],text:"",textColor:"#ffffff",textPos:{x:W/2,y:H-130},sel:-1,
+  drawMode:false,erasing:false,drawColor:"#ff2e88",music:"none",dur:8,exporting:false,zoom:1};
+var edCanvas,edCtx,edDrawC,edDrawCtx,edLast=null,edDrag=null;
+var ED_FILTERS=[["none","🚫","Normal","none"],["calido","🌅","Cálido","sepia(.35) saturate(1.35) contrast(1.05) brightness(1.05)"],
+ ["vivo","🌈","Vivo","saturate(1.7) contrast(1.12)"],["cine","🎬","Cine","contrast(1.18) saturate(.82) brightness(.96) sepia(.18)"],
+ ["bn","🖤","Blanco y negro","grayscale(1) contrast(1.12)"],["rosa","🌸","Rosa suave","sepia(.22) hue-rotate(-18deg) saturate(1.25) brightness(1.09)"],
+ ["dorado","✨","Dorado","sepia(.45) saturate(1.45) brightness(1.08) contrast(1.05)"],["frio","❄️","Frío","hue-rotate(14deg) saturate(1.1) brightness(1.03)"],
+ ["suave","💫","Brillo suave","brightness(1.14) saturate(1.12) contrast(.96)"]];
+var ED_FRAMES=[["none","🚫","Sin marco"],["dorado","👑","Dorado"],["rosa","🌸","Rosa"],["blanco","🤍","Blanco"],
+ ["negro","🖤","Negro"],["flores","🌹","Flores"],["brillos","✨","Brillos"],["corazones","💖","Corazones"]];
+var ED_STICKERS=["✨","💖","👑","🌸","🦋","⭐","🎀","💎","🌹","🕊️","💫","🔥","🌙","🍓","🦄","🎈"];
+var ED_EFFECTS=[["none","🚫","Sin efecto"],["destellos","✨","Destellos"],["corazones","💖","Corazones"],
+ ["petalos","🌸","Pétalos"],["nieve","❄️","Nieve"],["burbujas2","🫧","Burbujas"],["luz","🌟","Luz dorada"]];
+var ED_TEXT_COLORS=["#ffffff","#ffd32a","#ff2e88","#00e5ff","#7CFC00","#ff7b00","#17203a"];
+/* Temas libres generados en la app (sin archivos, sin derechos) */
+var ED_MUSIC=[
+ ["none","🚫","Sin música",null],
+ ["princesa","👑","Princesa",{step:340,type:"triangle",vol:.20,notes:[1047,1319,1568,1319,1175,1568,2093,1568],bass:[262,330,392,330]}],
+ ["alegre","😀","Alegre",{step:270,type:"triangle",vol:.22,notes:[523,659,784,659,880,784,659,587],bass:[131,196,175,196]}],
+ ["tranquilo","🌿","Tranquilo",{step:520,type:"sine",vol:.20,notes:[392,494,587,494,440,587,784,587],bass:[98,147,131,147]}],
+ ["fiesta","🎉","Fiesta",{step:230,type:"square",vol:.10,notes:[659,659,784,880,784,659,587,659],bass:[165,165,220,247]}],
+ ["romantico","❤️","Romántico",{step:460,type:"sine",vol:.20,notes:[440,554,659,554,494,659,880,659],bass:[110,165,147,165]}],
+ ["epico","⚔️","Épico",{step:380,type:"sawtooth",vol:.08,notes:[262,262,392,523,494,392,330,392],bass:[65,65,98,82]}]
+];
+var musicTimer=null,musicStep=0,musicGain=null,origGain=null,origSrc=null;
+function musicTheme(id){for(var i=0;i<ED_MUSIC.length;i++)if(ED_MUSIC[i][0]===id)return ED_MUSIC[i][3];return null;}
+function ensureMusicGain(){
+  if(!ensureAudio())return false;
+  if(!musicGain){musicGain=audioCtx.createGain();musicGain.gain.value=.9;
+    musicGain.connect(audioCtx.destination);musicGain.connect(audioDest);}
+  return true;
+}
+function mNote(freq,dur,type,vol){
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(musicGain);o.start(t);o.stop(t+dur+.05);
+}
+function startMusic(id){
+  stopMusic();
+  var th=musicTheme(id);if(!th||!ensureMusicGain())return;
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  musicStep=0;
+  function tick(){
+    var n=th.notes[musicStep%th.notes.length];
+    mNote(n,th.step/1000*1.7,th.type,th.vol);
+    mNote(n*2,th.step/1000*1.2,"sine",th.vol*.28);
+    if(musicStep%2===0)mNote(th.bass[(musicStep/2)%th.bass.length],th.step/1000*2.4,"sine",th.vol*1.15);
+    musicStep++;
+  }
+  tick();musicTimer=setInterval(tick,th.step);
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+function edMsg(m){var e=$("edMsg");if(e)e.textContent=m||"";}
+function openEditor(item){
+  ed.item=item;ed.kind=item.kind;ed.filter="none";ed.frame="none";ed.effect="none";
+  ed.stickers=[];ed.text="";ed.sel=-1;ed.drawMode=false;ed.erasing=false;ed.music="none";ed.zoom=1;
+  $("edTextInput").value="";
+  if(edDrawCtx)edDrawCtx.clearRect(0,0,W,H);
+  if(ed.url)URL.revokeObjectURL(ed.url);
+  ed.url=URL.createObjectURL(item.blob);ed.img=null;ed.vid=null;origSrc=null;origGain=null;
+  $("kidStudio").hidden=true;$("kidLibrary").hidden=true;$("kidEditor").hidden=false;
+  $("kidLibraryBtn").textContent="🎞️ Videos";
+  $("edTitle").textContent=item.kind==="foto"?"🖼️ Editar foto":"🎬 Editar video";
+  $("edSavePhotoBtn").hidden=item.kind!=="foto";
+  $("edDurRow").hidden=item.kind!=="foto";
+  $("edOrigVolRow").hidden=item.kind!=="video";
+  ed.open=true;edMsg("Cargando…");
+  buildEditorStrips();
+  if(item.kind==="foto"){
+    var img=new Image();
+    img.onload=function(){ed.img=img;edMsg("");};
+    img.onerror=function(){edMsg("🙈 No se pudo abrir esta foto.");};
+    img.src=ed.url;
+  }else{
+    var v=document.createElement("video");
+    v.playsInline=true;v.loop=true;v.muted=true;v.src=ed.url;
+    v.onloadeddata=function(){ed.vid=v;edMsg("");v.play().catch(function(){});};
+    v.onerror=function(){edMsg("🙈 No se pudo abrir este video.");};
+  }
+  requestAnimationFrame(edRender);
+  speak("Editor. Elegí filtros, stickers, texto y música deslizando abajo.");
+}
+function closeEditor(){
+  ed.open=false;stopMusic();
+  if(ed.vid){try{ed.vid.pause();}catch(e){}}
+  $("kidEditor").hidden=true;$("kidLibrary").hidden=false;
+  refreshVids();
+}
+function edFilterCss(){for(var i=0;i<ED_FILTERS.length;i++)if(ED_FILTERS[i][0]===ed.filter)return ED_FILTERS[i][3];return "none";}
+var edParticles=[];
+function drawEffectParticles(c,t,kind,parts){
+  if(kind==="none")return;
+  var conf={destellos:{e:"✨",n:36,up:true},corazones:{e:"💖",n:22,up:true},petalos:{e:"🌸",n:26,up:false},
+    nieve:{e:"❄️",n:40,up:false},burbujas2:{e:"🫧",n:24,up:true}}[kind];
+  if(kind==="luz"){
+    var g=c.createRadialGradient(W/2,H*.32,40,W/2,H*.32,W*.85);
+    g.addColorStop(0,"rgba(255,214,90,.42)");g.addColorStop(1,"rgba(255,214,90,0)");
+    c.fillStyle=g;c.fillRect(0,0,W,H);
+    c.textAlign="center";c.textBaseline="middle";c.font="54px serif";
+    c.fillText("✨",70,90+Math.sin(t/500)*8);c.fillText("✨",W-70,130+Math.cos(t/600)*8);
+    return;
+  }
+  if(!conf)return;
+  while(parts.length<conf.n)parts.push({x:Math.random()*W,y:Math.random()*H,s:18+Math.random()*30,
+    v:.5+Math.random()*1.4,r:Math.random()*6.28});
+  c.textAlign="center";c.textBaseline="middle";
+  parts.forEach(function(p){
+    p.y+=conf.up?-p.v:p.v;p.x+=Math.sin(t/700+p.r)*.7;
+    if(p.y<-40){p.y=H+40;p.x=Math.random()*W;}
+    if(p.y>H+40){p.y=-40;p.x=Math.random()*W;}
+    c.save();c.translate(p.x,p.y);c.rotate(Math.sin(t/900+p.r)*.5);
+    c.globalAlpha=.75+Math.sin(t/400+p.r)*.25;
+    c.font=Math.round(p.s)+"px serif";c.fillText(conf.e,0,0);c.restore();
+  });
+  c.globalAlpha=1;
+}
+function drawFrame(c){
+  if(ed.frame==="none")return;
+  var cols={dorado:"#d4af37",rosa:"#fd79a8",blanco:"#ffffff",negro:"#17203a",flores:"#e84393",brillos:"#ffd32a",corazones:"#ff2e88"};
+  c.lineWidth=ed.frame==="dorado"?20:14;c.strokeStyle=cols[ed.frame]||"#fff";
+  c.beginPath();
+  var x=14,y=14,w=W-28,h=H-28,r=36;
+  c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.stroke();
+  var deco={flores:"🌹",brillos:"✨",corazones:"💖",dorado:"👑"}[ed.frame];
+  if(deco){c.textAlign="center";c.textBaseline="middle";c.font="46px serif";
+    c.fillText(deco,44,44);c.fillText(deco,W-44,44);c.fillText(deco,44,H-44);c.fillText(deco,W-44,H-44);}
+}
+function edRender(t){
+  if(!ed.open)return;
+  requestAnimationFrame(edRender);
+  var c=edCtx;if(!c)return;
+  c.save();
+  c.fillStyle="#1b2340";c.fillRect(0,0,W,H);
+  var src=ed.kind==="foto"?ed.img:ed.vid;
+  var sw=src?(ed.kind==="foto"?src.naturalWidth:src.videoWidth):0;
+  var sh=src?(ed.kind==="foto"?src.naturalHeight:src.videoHeight):0;
+  if(src&&sw&&sh){
+    var scale=Math.max(W/sw,H/sh)*ed.zoom,dw=sw*scale,dh=sh*scale;
+    try{c.filter=edFilterCss();}catch(e){}
+    c.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
+    try{c.filter="none";}catch(e){}
+  }else{
+    c.textAlign="center";c.textBaseline="middle";c.font="120px serif";c.fillText("🖼️",W/2,H/2);
+  }
+  drawEffectParticles(c,t||0,ed.effect,edParticles);
+  drawFrame(c);
+  c.drawImage(edDrawC,0,0);
+  c.textAlign="center";c.textBaseline="middle";
+  ed.stickers.forEach(function(s,i){
+    c.font=Math.round(s.size)+"px serif";
+    c.shadowColor="rgba(0,0,0,.35)";c.shadowBlur=8;
+    c.fillText(s.e,s.x,s.y);c.shadowBlur=0;
+    if(i===ed.sel&&!ed.exporting){c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=3;c.setLineDash([8,7]);
+      c.strokeRect(s.x-s.size*.62,s.y-s.size*.62,s.size*1.24,s.size*1.24);c.setLineDash([]);}
+  });
+  if(ed.text){
+    c.font="900 44px Nunito,sans-serif";
+    var tw=c.measureText(ed.text).width+44;
+    c.fillStyle="rgba(0,0,0,.42)";
+    c.beginPath();var bx=ed.textPos.x-tw/2,by=ed.textPos.y-36;
+    c.moveTo(bx+32,by);c.arcTo(bx+tw,by,bx+tw,by+72,32);c.arcTo(bx+tw,by+72,bx,by+72,32);
+    c.arcTo(bx,by+72,bx,by,32);c.arcTo(bx,by,bx+tw,by,32);c.closePath();c.fill();
+    c.fillStyle=ed.textColor;c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=6;
+    c.fillText(ed.text,ed.textPos.x,ed.textPos.y);c.shadowBlur=0;
+  }
+  c.restore();
+}
+function edStrip(el,items,active,cb){
+  el.innerHTML=items.map(function(it){
+    return '<button class="kid-tool'+(it[0]===active?" active":"")+'" data-v="'+it[0]+'"><span class="kt-ic">'+it[1]+"</span><small>"+it[2]+"</small></button>";
+  }).join("");
+  Array.prototype.forEach.call(el.children,function(b){
+    b.addEventListener("click",function(){
+      Array.prototype.forEach.call(el.children,function(x){x.classList.toggle("active",x===b);});
+      cb(b.dataset.v);
+    });
+  });
+}
+function buildEditorStrips(){
+  edStrip($("edFilters"),ED_FILTERS,ed.filter,function(v){ed.filter=v;});
+  edStrip($("edFrames"),ED_FRAMES,ed.frame,function(v){ed.frame=v;});
+  edStrip($("edEffects"),ED_EFFECTS,ed.effect,function(v){ed.effect=v;edParticles=[];});
+  $("edStickers").innerHTML=ED_STICKERS.map(function(e){
+    return '<button class="kid-tool" data-st="'+e+'"><span class="kt-ic">'+e+"</span><small>Pegar</small></button>";}).join("");
+  Array.prototype.forEach.call($("edStickers").children,function(b){
+    b.addEventListener("click",function(){
+      ed.stickers.push({e:b.dataset.st,x:W/2+(Math.random()*120-60),y:H*.38+(Math.random()*80-40),size:96});
+      ed.sel=ed.stickers.length-1;playSound("pop");
+      edMsg("Arrastrá el sticker con el dedo para moverlo.");setTimeout(function(){if(!ed.exporting)edMsg("");},2600);
+    });
+  });
+  $("edTextColors").innerHTML=ED_TEXT_COLORS.map(function(col){
+    return '<button class="kid-dot'+(col===ed.textColor?" active":"")+'" data-tc="'+col+'" style="background:'+col+'" aria-label="Color del texto"></button>';}).join("");
+  Array.prototype.forEach.call($("edTextColors").children,function(b){
+    b.addEventListener("click",function(){
+      ed.textColor=b.dataset.tc;
+      Array.prototype.forEach.call($("edTextColors").children,function(x){x.classList.toggle("active",x===b);});
+    });
+  });
+  $("edDrawColors").innerHTML=DRAW_COLORS.map(function(col){
+    return '<button class="kid-dot'+(col===ed.drawColor?" active":"")+'" data-dc="'+col+'" style="background:'+col+'" aria-label="Color para dibujar"></button>';}).join("");
+  Array.prototype.forEach.call($("edDrawColors").children,function(b){
+    b.addEventListener("click",function(){
+      ed.drawColor=b.dataset.dc;ed.erasing=false;ed.drawMode=true;syncEdDrawBtn();
+      Array.prototype.forEach.call($("edDrawColors").children,function(x){x.classList.toggle("active",x===b);});
+    });
+  });
+  edStrip($("edMusic"),ED_MUSIC,ed.music,function(v){
+    ed.music=v;
+    if(v==="none")stopMusic();else startMusic(v);
+  });
+  syncEdDrawBtn();
+}
+function syncEdDrawBtn(){$("edDrawBtn").textContent=ed.drawMode?"✏️ ¡Dibujando!":"✏️ Dibujar";}
+function edPos(e){
+  var r=edCanvas.getBoundingClientRect(),p=(e.touches&&e.touches[0])||e;
+  return{x:(p.clientX-r.left)*W/r.width,y:(p.clientY-r.top)*H/r.height};
+}
+function edStroke(pt){
+  edDrawCtx.lineCap="round";edDrawCtx.lineJoin="round";
+  edDrawCtx.globalCompositeOperation=ed.erasing?"destination-out":"source-over";
+  edDrawCtx.strokeStyle=ed.drawColor;edDrawCtx.lineWidth=ed.erasing?40:13;
+  edDrawCtx.beginPath();
+  if(edLast){edDrawCtx.moveTo(edLast.x,edLast.y);edDrawCtx.lineTo(pt.x,pt.y);}
+  else{edDrawCtx.moveTo(pt.x,pt.y);edDrawCtx.lineTo(pt.x+.1,pt.y+.1);}
+  edDrawCtx.stroke();edLast=pt;
+}
+function saveEditedPhoto(){
+  if(ed.exporting)return;
+  ed.exporting=true;edRender(performance.now());
+  edCanvas.toBlob(function(blob){
+    ed.exporting=false;
+    if(!blob){edMsg("🙈 No se pudo guardar la foto.");return;}
+    var item={blob:blob,thumb:edThumb(),date:Date.now(),kind:"foto",size:blob.size,
+      name:(ed.item.name||"Foto")+" editada"};
+    idbAdd(item).then(function(){
+      playSound("fanfarria");toastK("🎉 ¡Foto editada guardada en Mis videos!");
+      speak("¡Foto editada guardada!");closeEditor();
+    }).catch(function(){downloadBlob(blob,"foto-editada.jpg");closeEditor();});
+  },"image/jpeg",.9);
+}
+function edThumb(){
+  try{var c=document.createElement("canvas");c.width=180;c.height=240;
+    c.getContext("2d").drawImage(edCanvas,0,0,180,240);return c.toDataURL("image/jpeg",.72);}
+  catch(e){return "";}
+}
+function exportEditedVideo(){
+  if(ed.exporting)return;
+  if(!window.MediaRecorder||!edCanvas.captureStream){edMsg("🎬 Este aparato no deja exportar video acá. Probá en Chrome actualizado.");return;}
+  var isPhoto=ed.kind==="foto";
+  var total=isPhoto?ed.dur:Math.min(120,(ed.vid&&isFinite(ed.vid.duration)&&ed.vid.duration>0)?ed.vid.duration:10);
+  ed.exporting=true;stopMusic();
+  $("edExportBtn").disabled=true;$("edSavePhotoBtn").disabled=true;
+  edMsg("🎬 Creando tu video… 0% · Dejá la app abierta 📱");
+  ensureAudio();
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+  var stream=edCanvas.captureStream(30);
+  if(audioDest)audioDest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr);});
+  /* audio original del video alzado, con su volumen */
+  if(!isPhoto&&ed.vid&&ensureAudio()){
+    try{
+      if(!origSrc){origSrc=audioCtx.createMediaElementSource(ed.vid);
+        origGain=audioCtx.createGain();origSrc.connect(origGain);origGain.connect(audioDest);}
+      origGain.gain.value=parseFloat($("edOrigVol").value||"0.7");
+      ed.vid.muted=false;
+    }catch(e){}
+  }
+  if(musicGain)musicGain.gain.value=parseFloat($("edMusicVol").value||"0.9");
+  var mime=pickMime(),rec;
+  try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:96000}:{videoBitsPerSecond:2500000});}
+  catch(e){ed.exporting=false;$("edExportBtn").disabled=false;edMsg("🎬 No se pudo empezar a exportar.");return;}
+  var chunks=[];
+  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+  var t0=Date.now(),done=false;
+  function finish(){
+    if(done)return;done=true;
+    stopMusic();ed.zoom=1;
+    try{rec.stop();}catch(e){}
+  }
+  rec.onstop=function(){
+    ed.exporting=false;$("edExportBtn").disabled=false;$("edSavePhotoBtn").disabled=false;
+    if(ed.vid){ed.vid.muted=true;ed.vid.loop=true;ed.vid.play().catch(function(){});}
+    var blob=new Blob(chunks,{type:rec.mimeType||"video/webm"});
+    if(!blob.size){edMsg("🙈 El video salió vacío, probá de nuevo.");return;}
+    var item={blob:blob,thumb:edThumb(),date:Date.now(),kind:"video",size:blob.size,
+      name:(ed.item.name||"Mi video")+" editado"};
+    idbAdd(item).then(function(){
+      playSound("fanfarria");
+      toastK("🎉 ¡Video editado guardado en Mis videos! ("+fmtBytes(blob.size)+")");
+      speak("¡Video editado guardado en Mis videos!");
+      closeEditor();
+    }).catch(function(){
+      downloadBlob(blob,"video-editado."+(blob.type.indexOf("mp4")>=0?"mp4":"webm"));
+      edMsg("💾 No había lugar en la app, te lo descargué en el aparato.");closeEditor();
+    });
+  };
+  if(!isPhoto&&ed.vid){ed.vid.loop=false;try{ed.vid.currentTime=0;}catch(e){}
+    ed.vid.onended=finish;}
+  rec.start(400);
+  if(ed.music!=="none")startMusic(ed.music);
+  if(!isPhoto&&ed.vid)ed.vid.play().catch(function(){});
+  (function prog(){
+    if(done)return;
+    var el=(Date.now()-t0)/1000;
+    if(isPhoto)ed.zoom=1+0.09*Math.min(1,el/total);
+    edMsg("🎬 Creando tu video… "+Math.min(100,Math.round(el/total*100))+"% · Dejá la app abierta 📱");
+    if(el>=total){finish();return;}
+    setTimeout(prog,250);
+  })();
+}
+function initEditor(){
+  edCanvas=$("edCanvas");if(!edCanvas)return;
+  edCtx=edCanvas.getContext("2d");
+  edDrawC=document.createElement("canvas");edDrawC.width=W;edDrawC.height=H;
+  edDrawCtx=edDrawC.getContext("2d");
+  Array.prototype.forEach.call(document.querySelectorAll("#edCats .kid-cat"),function(b){
+    b.addEventListener("click",function(){
+      Array.prototype.forEach.call(document.querySelectorAll("#edCats .kid-cat"),function(x){x.classList.toggle("active",x===b);});
+      Array.prototype.forEach.call(document.querySelectorAll("#edPanel [data-epanel]"),function(p){p.hidden=p.dataset.epanel!==b.dataset.ecat;});
+    });
+  });
+  $("edBackBtn").addEventListener("click",closeEditor);
+  $("edSavePhotoBtn").addEventListener("click",saveEditedPhoto);
+  $("edExportBtn").addEventListener("click",exportEditedVideo);
+  $("edTextInput").addEventListener("input",function(){ed.text=$("edTextInput").value.trim();});
+  $("edStickerBig").addEventListener("click",function(){var s=ed.stickers[ed.sel];if(s)s.size=Math.min(260,s.size*1.2);});
+  $("edStickerSmall").addEventListener("click",function(){var s=ed.stickers[ed.sel];if(s)s.size=Math.max(36,s.size/1.2);});
+  $("edStickerDel").addEventListener("click",function(){
+    if(ed.sel>=0){ed.stickers.splice(ed.sel,1);ed.sel=ed.stickers.length-1;}});
+  $("edDrawBtn").addEventListener("click",function(){ed.erasing=false;ed.drawMode=!ed.drawMode;syncEdDrawBtn();
+    if(ed.drawMode)speak("Dibujá con el dedo sobre la foto.");});
+  $("edEraserBtn").addEventListener("click",function(){ed.erasing=true;ed.drawMode=true;syncEdDrawBtn();});
+  $("edClearDrawBtn").addEventListener("click",function(){edDrawCtx.clearRect(0,0,W,H);});
+  Array.prototype.forEach.call(document.querySelectorAll("#edDurRow [data-dur]"),function(b){
+    b.addEventListener("click",function(){
+      ed.dur=+b.dataset.dur;
+      Array.prototype.forEach.call(document.querySelectorAll("#edDurRow [data-dur]"),function(x){x.classList.toggle("active",x===b);});
+    });
+  });
+  edCanvas.addEventListener("pointerdown",function(e){
+    e.preventDefault();
+    edCanvas.setPointerCapture&&edCanvas.setPointerCapture(e.pointerId);
+    var pt=edPos(e);
+    if(ed.drawMode){edLast=null;edStroke(pt);return;}
+    /* agarrar sticker o texto para mover */
+    edDrag=null;
+    for(var i=ed.stickers.length-1;i>=0;i--){
+      var s=ed.stickers[i];
+      if(Math.abs(pt.x-s.x)<s.size*.65&&Math.abs(pt.y-s.y)<s.size*.65){ed.sel=i;edDrag={type:"sticker",dx:pt.x-s.x,dy:pt.y-s.y};return;}
+    }
+    if(ed.text&&Math.abs(pt.x-ed.textPos.x)<220&&Math.abs(pt.y-ed.textPos.y)<55){
+      edDrag={type:"text",dx:pt.x-ed.textPos.x,dy:pt.y-ed.textPos.y};}
+  });
+  edCanvas.addEventListener("pointermove",function(e){
+    var pt=edPos(e);
+    if(ed.drawMode&&edLast){e.preventDefault();edStroke(pt);return;}
+    if(!edDrag)return;
+    e.preventDefault();
+    if(edDrag.type==="sticker"){var s=ed.stickers[ed.sel];if(s){s.x=pt.x-edDrag.dx;s.y=pt.y-edDrag.dy;}}
+    else{ed.textPos.x=pt.x-edDrag.dx;ed.textPos.y=pt.y-edDrag.dy;}
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+    edCanvas.addEventListener(ev,function(){edLast=null;edDrag=null;});});
+}
 function init(){
   canvas=$("kidCanvas");if(!canvas)return;
   ctx=canvas.getContext("2d");camVideo=$("kidCam");
@@ -5808,6 +6247,8 @@ function init(){
     });
   });
   function showLibrary(on){
+    if(ed.open){ed.open=false;stopMusic();if(ed.vid)try{ed.vid.pause();}catch(e){}}
+    $("kidEditor").hidden=true;
     $("kidLibrary").hidden=!on;$("kidStudio").hidden=on;
     $("kidLibraryBtn").textContent=on?"🎬 Estudio":"🎞️ Videos";
     if(on)refreshVids();
@@ -5877,6 +6318,7 @@ function init(){
     importMsg("⏭️ Bueno, guardo el original sin optimizar…");
   });
   refreshVids();
+  initEditor();
   requestAnimationFrame(render);
   window.CPCanal={
     startCam:startCam,stopCam:stopCam,startRec:startRec,stopRec:stopRec,takePhoto:takePhoto,
@@ -5885,7 +6327,10 @@ function init(){
     addSticker:function(e){stickers.push({e:e||"⭐",x:W/2,y:200,t:Date.now()});},
     drawTest:function(){drawCtx.strokeStyle="#ff2e88";drawCtx.lineWidth=16;drawCtx.lineCap="round";
       drawCtx.beginPath();drawCtx.moveTo(80,600);drawCtx.lineTo(270,480);drawCtx.lineTo(460,600);drawCtx.stroke();},
-    state:function(){return{camOn:camOn,recording:recording,filter:filter,scene:scene,channel:channel,importing:importing};}
+    state:function(){return{camOn:camOn,recording:recording,filter:filter,scene:scene,channel:channel,importing:importing};},
+    openEditor:openEditor,closeEditor:closeEditor,exportEditedVideo:exportEditedVideo,saveEditedPhoto:saveEditedPhoto,
+    edState:function(){return{open:ed.open,kind:ed.kind,filter:ed.filter,music:ed.music,stickers:ed.stickers.length,text:ed.text,exporting:ed.exporting};},
+    edSet:function(o){for(var k in o)ed[k]=o[k];}
   };
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
@@ -5910,6 +6355,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-<!-- conecta-py-fix-2026-12-31-mi-canal-estudio-fijo-v29: estudio fijo estilo editor, iconos pequeños, barras deslizables -->
+<!-- conecta-py-fix-2026-12-31-mi-canal-editor-v30: estudio fijo deslizable + editor de fotos/videos con musica y efectos atractivos -->
 </body>
 </html>
